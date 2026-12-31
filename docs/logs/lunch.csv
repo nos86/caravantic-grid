@@ -1,0 +1,9 @@
+seconds,transition,reason,th,th_real,I0,I1,IL,temp,L
+0,MAN>FULL,set to AUTO,0.01,0.14,0.61,0.05,0.05,60.8,6
+10,FULL>MAN,relay moved by hand,0.01,0.14,0.62,0,0.05,60.9,6
+14,MAN>ISL,set to AUTO,0.01,0.13,0.61,0,0.05,60.8,6
+23,ISL>MAN,relay moved by hand,0.01,0.13,0.62,0.05,0.05,60.8,6
+27,MAN>FULL,set to AUTO,0.01,0.13,0.61,0.05,0.05,60.8,6
+1199,FULL>NOCH,th 80%,0.8,0.87,0.63,5.97,5.88,61.1,4
+1236,NOCH>ISL,th 100%,1,1.26,0,5.98,5.87,61.3,4
+5243,ISL>FULL,new settings,0.09,0.92,0.8,0,0.72,61.8,2

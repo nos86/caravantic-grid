@@ -1,0 +1,7 @@
+shelly/config.js
+shelly/dist/
+__pycache__/
+*.pyc
+node_modules/
+integrations/home-assistant/test/output/
+.DS_Store
