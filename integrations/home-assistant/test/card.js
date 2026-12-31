@@ -24,8 +24,15 @@ await run('h_nostate','overview',1100,false,drop('sensor.ac_grid_state'),expect(
 await run('i_off','overview',1100,false,off,expect(r=>{assert.equal(r.conf,null);assert.equal(r.title,'Hook-up not connected')}));
 await run('j_partial','overview',1100,false,drop('sensor.inverter_input_current','switch.battery_charger','sensor.battery_soc'),expect(r=>{assert.match(r.conf,/^3 entities/);assert.match(r.why,/margin left is unknown/);assert.match(r.hook,/^n\/a/);assert.equal(r.flow,'n/a');assert.equal(r.soc,'n/a');assert.match(r.real,/charger unknown, grid to sockets closed/)}));
 await run('p_labels','overview',1100,false,drop('sensor.inverter_output_current','sensor.inverter_output_power','sensor.battery_current','sensor.battery_power','sensor.solar_current','sensor.solar_power','sensor.battery_charger_power'),expect(r=>{for(const i of [1,3,5,6])assert.equal(r.labels[i],'n/a|n/a','label '+i);assert.equal(r.labels[7],'n/a|');assert.equal(r.labels[0],'1.3 A|n/a');assert.equal(r.labels[4],'0.6 A|n/a');assert.equal(r.labels[2],'0.0 A|0 W')}));
+await run('s_limit','overview',1100,false,drop('number.ac_grid_hook_up_limit'),expect(r=>{assert.match(r.why,/margin left is unknown/);assert.equal(r.hook,'1.3 of ? A')}));
 await run('k_null','overview',1100,false,drop('sensor.solar_current','sensor.solar_power'),expect(r=>assert.equal(r.conf,null)),{entities:{sa:null,sw:null}});
 await run('l_alert','overview',1100,false,()=>{drop('binary_sensor.grid_alert_2_manual_mode')();set('binary_sensor.my_manual','on')},expect(r=>{assert.equal(r.conf,null);assert.match(r.alerts,/Manual mode/)}),{entities:{al2:'binary_sensor.my_manual'}});
+// "What you do not have" in the settings, and a field cleared in the form (undefined)
+await run('q_notinst','overview',1100,false,drop('sensor.solar_current','sensor.solar_power','sensor.alternator_current','sensor.alternator_power',...ALERTS.map(i=>'binary_sensor.grid_alert_'+i)),expect(r=>{assert.equal(r.conf,null);assert.equal(r.soc,'99%')}),{not_installed:['solar','alternator','alerts'],entities:{soc:undefined}});
+// The settings form offers every entity of the card exactly once, with a label and the right domain
+const form=()=>{const F=customElements.get('grid-battery-card').getConfigForm(),l=F.schema.filter(q=>q.name==='entities').flatMap(q=>q.schema);return{keys:Object.keys(E0).sort(),form:l.map(q=>q.name).sort(),wrong:l.filter(q=>!F.computeLabel(q)||q.default.split('.')[0]!==q.selector.entity.filter.domain).map(q=>q.name)}};
+form.check=r=>{assert.deepEqual(r.form,r.keys);assert.deepEqual(r.wrong,[])};
+await run('r_form','overview',1100,false,null,form);
 // The limit helper is optional: without it the limit goes straight to the Shelly
 const limit=()=>{c.shadowRoot.querySelector('#lim [data-x="4"]').click();return calls};limit.check=c=>assert.equal(c[0][3].entity_id,'number.ac_grid_hook_up_limit');
 await run('m_limit','technical',1100,false,drop('number.grid_limit'),limit,{entities:{setL:null}});

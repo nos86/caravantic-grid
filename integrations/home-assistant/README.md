@@ -38,7 +38,7 @@ Releases cover the whole project, so a card update may contain only changes to t
    - **By hand**: copy `card/grid-battery-card.js` into `config/www/` and add the resource `/local/grid-battery-card.js?v=1` as a JavaScript module. Increase `v` at every change.
 
    If your dashboard resources are in YAML, add the resource yourself: the install dialog shows the address.
-4. **Dashboard**: start from `dashboard.yaml` and set your own entities.
+4. **Dashboard**: start from `dashboard.yaml`, or add the card from the card picker, then [choose your entities](#card-entities) in its settings.
 5. Enable the script `switch` and the 2PM temperature sensor in Home Assistant: they are disabled at first.
 
 The translated dashboard, card, automations and hand-made helpers now run on the original camper, with simulated relays. Not tried there yet: a real move to another hook-up, a Home Assistant restart, and [the package, which has never been loaded](https://github.com/nos86/caravantic-grid/issues/7).
@@ -49,14 +49,16 @@ Install the card as above, then delete the old `/local/grid-battery-card.js` res
 
 ## Card entities
 
-Set them under the `entities` key; the ones you leave out keep the defaults written in `E0` inside the card file.
+Edit the card on the dashboard and choose them from the lists, grouped by device. An empty field uses the name shown in grey. Under **What you do not have**, select the devices that are not on board. The overview and the technical view are two cards: set both, or copy the YAML from one to the other.
 
-The card lists the entities that Home Assistant does not have: a wrong name, or an entity that is still disabled. For a device you do not own write `null`, for example `sa: null`. An entity that exists but is unavailable is not listed: the device is off or unreachable.
+In YAML they go under the `entities` key, with the names in the table below. The ones you leave out keep the defaults written in `E0` inside the card file.
+
+The card lists the entities that Home Assistant does not have: a wrong name, or an entity that is still disabled. In YAML, `null` leaves out a single entity, for example `sa: null`; `not_installed` leaves out a whole group (`solar`, `alternator`, `charger_dc`, `limit_helper`, `position`, `alerts`). An entity that exists but is unavailable is not listed: the device is off or unreachable.
 
 | Keys | Meaning |
 |---|---|
 | `st` `th` `why` `mode` `L` `N` `K` `TO` `site` `relays` | Shelly virtual components |
-| `setL` | limit, through the helper that also saves the position. With `null` the card writes to `L`, and the position is not saved |
+| `setL` | limit, through the helper that also saves the position. If left out, the card writes to `L`, and the position is not saved |
 | `script` `k0` `k1` `temp` | script, real relays (read only), temperature |
 | `i0` `i1` `w0` `w1` `gw` | current and power of the two channels, total power from the post |
 | `il` `wl` | current and power at the inverter output |

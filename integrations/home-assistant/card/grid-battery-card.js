@@ -35,7 +35,7 @@ details{margin-top:20px}summary{min-height:44px;display:flex;align-items:center;
 @media(max-width:760px){.g,.t{grid-template-columns:minmax(0,1fr)}.sim{grid-template-columns:minmax(0,1fr)}.sim .row{justify-content:flex-start}}
 @media(max-width:480px){.fb text{font-size:15px}svg .v{font-size:19px}svg .w{font-size:15px}.fl{padding-inline:0}.fl h2{padding-inline:16px}nav{width:100%}nav a{flex:1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.dry{border:1px dashed var(--amb);border-radius:14px;padding:10px 14px;margin-bottom:12px;background:var(--ambf)}.rl.un{cursor:default}.rl .sm{fill:var(--amb);font-size:11px;font-weight:600}button:disabled,input:disabled{opacity:.45;cursor:default}`,HTML=String.raw`<main><div class="dry" id="pv"><b>Dry run: simulated relays.</b> The diagram shows what the automation would do. Tapping a relay moves only the simulated one. The hook-up is not protected. Currents and power are real measurements.<br><b id="rv"></b></div><div class="dry" id="cf" role="status" hidden><b id="cn"></b> <span>Set the right names in the card configuration, under "entities". Write null for the devices you do not have.</span><details style="margin:0"><summary>Show the list</summary><ul id="cl"></ul></details></div><div id="vi"><div class="top"><section class="card" aria-live="polite"><p id="st"></p><p id="why"></p><div class="bar" id="rb" hidden><i></i></div></section><div id="als" style="display:grid;gap:10px"></div></div>
+.dry{border:1px dashed var(--amb);border-radius:14px;padding:10px 14px;margin-bottom:12px;background:var(--ambf)}.rl.un{cursor:default}.rl .sm{fill:var(--amb);font-size:11px;font-weight:600}button:disabled,input:disabled{opacity:.45;cursor:default}`,HTML=String.raw`<main><div class="dry" id="pv"><b>Dry run: simulated relays.</b> The diagram shows what the automation would do. Tapping a relay moves only the simulated one. The hook-up is not protected. Currents and power are real measurements.<br><b id="rv"></b></div><div class="dry" id="cf" role="status" hidden><b id="cn"></b> <span>Choose them in the card settings, and select there what you do not have.</span><details style="margin:0"><summary>Show the list</summary><ul id="cl"></ul></details></div><div id="vi"><div class="top"><section class="card" aria-live="polite"><p id="st"></p><p id="why"></p><div class="bar" id="rb" hidden><i></i></div></section><div id="als" style="display:grid;gap:10px"></div></div>
 <div class="g"><section class="card fl"><h2>Power flow, with simulated relays</h2><div class="fb"><svg viewBox="0 0 412 578" id="l0" aria-hidden="true"></svg><canvas id="cx" aria-hidden="true"></canvas><svg viewBox="0 0 412 578">
 <defs>
 <linearGradient id="qm" x2="0" y2="1"><stop stop-color="#f4f6f8"/><stop offset="1" stop-color="#9aa5b0"/></linearGradient>
@@ -74,18 +74,35 @@ il:'sensor.inverter_output_current',wl:'sensor.inverter_output_power',temp:'sens
 sa:'sensor.solar_current',sw:'sensor.solar_power',aa:'sensor.alternator_current',aw:'sensor.alternator_power',ba:'sensor.battery_current',bw:'sensor.battery_power',bv:'sensor.battery_voltage',soc:'sensor.battery_soc',
 gps:'sensor.grid_last_position',mem:'sensor.grid_memory',
 al1:'binary_sensor.grid_alert_1_new_hook_up',al2:'binary_sensor.grid_alert_2_manual_mode',al3:'binary_sensor.grid_alert_3_limit_exceeded',al4:'binary_sensor.grid_alert_4_override',al5:'binary_sensor.grid_alert_5_breaker_tripped',al6:'binary_sensor.grid_alert_6_battery_low',al7:'binary_sensor.grid_alert_7_high_load_on_battery',al8:'binary_sensor.grid_alert_8_shelly_protection',al9:'binary_sensor.grid_alert_9_protection_inactive'};
+// Settings form of the card: title, icon, open at first, [key, domain, label]. The domains are the ones the card can read or command.
+const FORM=[
+['Shelly: state and settings','mdi:chip',true,[['st','sensor','State'],['th','sensor','Estimated breaker heat'],['why','sensor','Reason for the state'],['mode','select','Mode'],['L','number','Hook-up limit'],['N','number','Return delay'],['K','number','Breaker margin'],['TO','number','Override duration'],['site','number','Hook-up counter'],['script','switch','Script running'],['relays','select','Simulated relays']]],
+['Shelly: relays and measurements','mdi:electric-switch',false,[['k0','switch','Real relay K0, battery charger (only read)'],['k1','switch','Real relay K1, grid to sockets (only read)'],['i0','sensor','Charger current'],['w0','sensor','Charger power'],['i1','sensor','Inverter input current'],['w1','sensor','Inverter input power'],['gw','sensor','Total power from the hook-up'],['temp','sensor','Shelly temperature']]],
+['Inverter and battery','mdi:battery',false,[['il','sensor','Inverter output current'],['wl','sensor','Inverter output power'],['soc','sensor','Battery charge'],['ba','sensor','Battery current'],['bw','sensor','Battery power'],['bv','sensor','Battery voltage'],['dc','sensor','Charger output current (DC)']]],
+['Solar and alternator','mdi:solar-power',false,[['sa','sensor','Solar current'],['sw','sensor','Solar power'],['aa','sensor','Alternator current'],['aw','sensor','Alternator power']]],
+['Helpers: limit and position','mdi:map-marker',false,[['setL','number','Limit helper, also saves the position'],['gps','sensor','Current position'],['mem','sensor','Saved positions']]],
+['Alerts','mdi:alert',false,[['al1','binary_sensor','1. New hook-up'],['al2','binary_sensor','2. Manual mode'],['al3','binary_sensor','3. Limit exceeded'],['al4','binary_sensor','4. Override'],['al5','binary_sensor','5. Breaker tripped'],['al6','binary_sensor','6. Battery low'],['al7','binary_sensor','7. High load on battery'],['al8','binary_sensor','8. Shelly protection'],['al9','binary_sensor','9. Protection inactive']]]];
+// A cleared field goes back to its default, so what is missing on board is chosen here ("not_installed")
+const NOT={solar:['Solar panel',['sa','sw']],alternator:['Alternator sensors',['aa','aw']],charger_dc:['Charger output sensor',['dc']],limit_helper:['Limit helper',['setL']],position:['Position',['gps','mem']],alerts:['Alerts',['al1','al2','al3','al4','al5','al6','al7','al8','al9']]};
+const LABEL={view:'View',not_installed:'What you do not have',...Object.fromEntries(FORM.flatMap(g=>g[3].map(([k,,l])=>[k,l])))};
 // icon, ampere, watt: sensor opened on tap. null = computed by the card, no sensor.
 const mi=E=>[[E.gw,null,E.gw],[E.sa,E.sa,E.sw],[E.aa,E.aa,E.aw],[E.il,E.il,E.wl],[E.i0,E.i0,E.w0],[E.soc,E.ba,E.bw],[E.il,E.il,E.wl],[null,null,null]];
 const REL=['NONE','K0','K1','K0+K1'];
 class GridBatteryCard extends HTMLElement{
 static getStubConfig(){return{view:'overview'}}
+static getConfigForm(){return{schema:[
+{name:'view',selector:{select:{mode:'dropdown',options:[{value:'overview',label:'Overview'},{value:'technical',label:'Technical'}]}}},
+{name:'not_installed',selector:{select:{multiple:true,mode:'list',options:Object.entries(NOT).map(([value,[label]])=>({value,label}))}}},
+...FORM.map(([title,icon,expanded,l])=>({type:'expandable',name:'entities',title,icon,expanded,schema:l.map(([name,domain])=>({name,default:E0[name],selector:{entity:{filter:{domain}}}}))}))],
+computeLabel:q=>LABEL[q.name],
+computeHelper:q=>q.name==='not_installed'?'The card ignores these entities. An empty field below uses the name shown in grey.':undefined}}
 setConfig(c){this._c=c||{};if(!this._m)return;this._m.stop();this._m=null;if(this._h&&this.isConnected)this._build()}
 getCardSize(){return 12}
 getGridOptions(){return{columns:'full'}}
 set hass(h){this._h=h;if(!this._m&&this.isConnected)this._build();const d=h.themes&&h.themes.darkMode?'dark':'light';if(this._d!==d){this._d=d;this.style.colorScheme=d;this._m&&this._m.pal()}this._m&&this._m.update()}
 connectedCallback(){if(this._h&&!this._m)this._build();this._m&&this._m.start()}
 disconnectedCallback(){this._m&&this._m.stop()}
-_build(){const R=this.shadowRoot||this.attachShadow({mode:'open'}),host=this,E={...E0,...this._c.entities},MI=mi(E);R.innerHTML='<style>'+CSS+'</style>'+HTML;
+_build(){const R=this.shadowRoot||this.attachShadow({mode:'open'}),host=this,E={...E0,...Object.fromEntries(Object.entries(this._c.entities||{}).filter(q=>q[1]!==undefined)),...Object.fromEntries([].concat(this._c.not_installed||[]).flatMap(g=>NOT[g]?NOT[g][1].map(k=>[k,null]):[]))},MI=mi(E);R.innerHTML='<style>'+CSS+'</style>'+HTML;
 const tech=this._c.view==='technical',$=i=>R.getElementById(i),f=(n,d=0)=>(Math.abs(n)<.5*10**-d?0:n).toLocaleString((host._h&&host._h.locale&&host._h.locale.language)||'en',{minimumFractionDigits:d,maximumFractionDigits:d});
 const tx=(e,v)=>{if(e.textContent!==v)e.textContent=v},s=k=>host._h.states[k],ok=k=>{const e=s(k);return!!e&&e.state!=='unavailable'&&e.state!=='unknown'},num=(k,z=0)=>{const v=ok(k)?parseFloat(s(k).state):NaN;return isNaN(v)?z:v},att=(k,a)=>s(k)?s(k).attributes[a]:undefined;
 const ser=(d,v,id,x)=>host._h.callService(d,v,x,{entity_id:id}).catch(e=>console.warn('grid-battery-card',e.message));
@@ -154,7 +171,7 @@ if(on){S.st=s(E.st).state;S.mode=ok(E.mode)?s(E.mode).state:S.mode;for(const k o
 S.fb=S.st==='FULL'?[true,true]:S.st==='NOCH'?[false,true]:S.st==='ISL'?[true,false]:r;S.real=r;const q=ok(E.relays)?REL.indexOf(s(E.relays).state):-1;if(q>=0)S.fb=[q%2===1,q>1]}
 tx($('rv'),on?'Real relays now: charger '+cl('k0')+', grid to sockets '+cl('k1')+'.':'');
 const load=num(E.il),wl=num(E.wl),k1=on&&S.fb[1],k0=on&&S.fb[0],a=k0?num(E.i0):0,b=k1?num(E.i1):0,I=a+b,gw=(k0?num(E.w0):0)+(k1?num(E.w1):0),lr=Lr(),isl=on&&S.st==='ISL';
-const bv=num(E.bv,13.4),soc=num(E.soc),ba=num(E.ba),bw=num(E.bw),sw=num(E.sw),aw=num(E.aw),dcA=num(E.dc),dcW=dcA*bv,inv=noSt||on&&S.real&&S.real[1]?0:wl/.9,ut=Math.max(0,dcW+sw+aw-bw-inv);
+const bv=num(E.bv,13.4),soc=num(E.soc),ba=num(E.ba),bw=num(E.bw),sw=num(E.sw),aw=num(E.aw),dcA=num(E.dc),dcW=dcA*bv,inv=noSt||on&&S.real&&S.real[1]?0:wl/.9,ut=Math.max(0,dcW+sw+aw-bw-inv),mT=mU&&(!k0||ok(E.dc));
 let t,y;if(noSt){t='Shelly state not found';y='Card configuration problem: it says nothing about the hook-up.'}
 else if(!on){t='Hook-up not connected';y='The sockets run on battery. If only the Shelly wifi is missing, the script carries on by itself.'}
 else if(S.st==='START'){t='Shelly starting';y='The script is reading the stored settings.'}
@@ -162,7 +179,7 @@ else if(S.mode==='OVERRIDE'){t='Automation paused';y="A relay was moved by hand.
 else if(S.st==='MAN'){t='Manual control';y="Move the simulated relays in the diagram. The automation does not act."}
 else if(isl){t='Sockets on battery, limit exceeded';y=ok(E.il)&&load<=lr?'Back to the grid after '+S.N+' min in a row below '+f(lr,1)+' A.':'Back to the grid once the sockets stay below '+f(lr,1)+' A for '+S.N+' min.'}
 else if(S.st==='NOCH'){t='On grid, charging paused';y='Sockets and charger together exceed the limit. The sockets come first.'}
-else{t='On grid, battery charging';y=!mA?'Current not measured: the margin left is unknown.':S.th>=.7&&I>S.L?'Close to the limit: charging will pause soon.':f(Math.max(0,S.L-I),1)+' A left before the limit.'}
+else{t='On grid, battery charging';y=!mA?'Current not measured: the margin left is unknown.':!ok(E.L)?'Limit not available: the margin left is unknown.':S.th>=.7&&I>S.L?'Close to the limit: charging will pause soon.':f(Math.max(0,S.L-I),1)+' A left before the limit.'}
 tx($('st'),t);tx($('why'),y);
 const av=i=>ok(E['al'+i])&&s(E['al'+i]).state==='on',A=[];
 if(av(1))A.push(['New hook-up, limit set to '+f(S.L)+' A','Choose its rating.',[4,6,10].map(x=>[x+' A',()=>setL(x)])]);
@@ -176,8 +193,8 @@ if(av(8))A.push(['The Shelly opened K1 for its own protection','Check temperatur
 if(av(9))A.push(['Protection inactive','The script on the Shelly is stopped or does not start.',[],'r']);
 const key=A.map(q=>q[0]).join('|');if(key!==alertKey){alertKey=key;$('als').innerHTML=A.map((q,i)=>`<div class="al ${q[3]||''}"><div><b>${q[0]}</b><span></span></div><div class="row">${q[2].map(z=>`<button>${z[0]}</button>`).join('')}</div></div>`).join('')}
 [...$('als').children].forEach((e,i)=>{tx(e.querySelector('span'),A[i][1]);e.querySelectorAll('button').forEach((z,j)=>z.onclick=A[i][2][j][1])});
-$('ga').innerHTML=noSt?'Unknown':on?(mA?f(I,1):'n/a')+' <span>of '+f(S.L)+' A</span>':'Not connected';bar($('gb'),on&&!mA?0:I/S.L,I>S.L?'r':I>.9*S.L?'w':'');
-tx($('gt'),noSt?'':!on?'The limit can be set when the Shelly is connected.':(mW?f(gw)+' W':'Power not available')+(S.L===10?'. 10 A is the Shelly maximum.':''));
+$('ga').innerHTML=noSt?'Unknown':on?(mA?f(I,1):'n/a')+' <span>of '+(ok(E.L)?f(S.L):'?')+' A</span>':'Not connected';bar($('gb'),on&&!(mA&&ok(E.L))?0:I/S.L,I>S.L?'r':I>.9*S.L?'w':'');
+tx($('gt'),noSt?'':!on?'The limit can be set when the Shelly is connected.':(mW?f(gw)+' W':'Power not available')+(ok(E.L)&&S.L===10?'. 10 A is the Shelly maximum.':''));
 R.querySelectorAll('#lim button').forEach(z=>z.setAttribute('aria-pressed',+z.dataset.x===S.L&&!av(1)));
 R.querySelectorAll('#md button').forEach(z=>z.setAttribute('aria-pressed',z.dataset.m===S.mode));
 R.querySelectorAll('.seg button,.q button,#df,#ov button').forEach(z=>z.disabled=!on);
@@ -185,7 +202,7 @@ const ovr=on&&S.mode==='OVERRIDE';$('cmd').className='card'+(ovr?' o':'');$('md'
 tx($('mt'),ovr?'You can still move the simulated relays in the diagram.':S.mode==='MANUAL'?'Move the simulated relays in the diagram. It stays like this until you choose Automatic.':'The Shelly decides. Tapping a simulated relay in the diagram starts an override.');
 tx($('soc'),hasSoc?f(soc)+'%':'n/a');bar($('sb'),soc/100,soc<=20?'r':'');tx($('bt'),!ok(E.ba)?'Current not available':Math.abs(ba)<.05?'Idle':(ba>0?'Charging at ':'Discharging at ')+f(Math.abs(ba),1)+' A'+(ok(E.bw)?' ('+f(Math.abs(bw))+' W)':''));
 const inS=k1||noSt?0:wl/.9;[k1?num(E.w1):0,k0?num(E.w0):0,k0?dcW:0,inS,wl,ut,sw,aw].forEach((w,i)=>F[i].w=w<2?0:w);F[4].k=k1?'g':'b';
-[[noSt||on&&!mA?'n/a':on?f(I,1)+' A':'none',on,on?(mW?f(gw)+' W':'n/a'):''],[val(E.sa,1,'A'),sw>0,val(E.sw,0,'W')],[val(E.aa,1,'A'),aw>0,val(E.aw,0,'W')],[val(E.il,1,'A'),load>0,val(E.wl,0,'W')],[k0?val(E.i0,1,'A'):noSt?'n/a':'off',k0,k0?val(E.w0,0,'W'):''],[(ba>.05?'+':'')+val(E.ba,1,'A'),1,val(E.bw,0,'W')],[val(E.il,1,'A'),load>0,val(E.wl,0,'W')],[mU?f(ut/bv,1)+' A':'n/a',1,mU?f(ut)+' W':'']].forEach(([p,o,w],i)=>{$('i'+i).classList.toggle('no',!o);tx($('v'+i),p);tx($('w'+i),w)});
+[[noSt||on&&!mA?'n/a':on?f(I,1)+' A':'none',on,on?(mW?f(gw)+' W':'n/a'):''],[val(E.sa,1,'A'),sw>0,val(E.sw,0,'W')],[val(E.aa,1,'A'),aw>0,val(E.aw,0,'W')],[val(E.il,1,'A'),load>0,val(E.wl,0,'W')],[k0?val(E.i0,1,'A'):noSt?'n/a':'off',k0,k0?val(E.w0,0,'W'):''],[(ba>.05?'+':'')+val(E.ba,1,'A'),1,val(E.bw,0,'W')],[val(E.il,1,'A'),load>0,val(E.wl,0,'W')],[mT?f(ut/bv,1)+' A':'n/a',1,mT?f(ut)+' W':'']].forEach(([p,o,w],i)=>{$('i'+i).classList.toggle('no',!o);tx($('v'+i),p);tx($('w'+i),w)});
 tx($('sc2'),hasSoc?f(soc)+'%':'?');$('lv2').setAttribute('width',52*soc/100);$('lv2').setAttribute('fill',soc<=20?'#d3423a':'#1fa884');
 [k1,k0].forEach((q,j)=>{$('r'+j).setAttribute('aria-checked',q);$('r'+j).setAttribute('aria-disabled',!on)});$('r0').setAttribute('class','rl'+(k1||!on?'':' op')+(on?'':' un'));$('r1').setAttribute('class','rl'+(k0||!on?'':' op')+(on?'':' un'));
 if(!tech)return;
