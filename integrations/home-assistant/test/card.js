@@ -15,7 +15,7 @@ const off=()=>{for(const k in st)if(/ac_grid|battery_charger|inverter_input|grid
 const clic=()=>{const R=c.shadowRoot,q=x=>R.querySelector(x).dispatchEvent(new MouseEvent('click',{bubbles:true}));q('#r0');q('#r1');q('#r0 .hit');q('[data-m=MANUAL]');q('#lim [data-x="4"]');q('#kk [data-k="1.05"]');q('#n\\+');q('#df');return calls};
 clic.check=c=>{assert(c.length>0);for(const [d,,x,g] of c){const e=(g&&g.entity_id)||(x&&x.entity_id)||'';assert(d!=='switch'&&!String(e).startsWith('switch.'),'command to a real relay: '+e)}console.log('    commands sent:',c.map(q=>q[0]+'.'+q[1]).join(', '))};
 // What the user reads. Hidden parts are left out.
-const read=()=>{const R=c.shadowRoot,q=x=>R.querySelector(x);return{conf:q('#cf').hidden?null:q('#cf').textContent,title:q('#st').textContent,why:q('#why').textContent,hook:q('#ga').textContent,flow:q('#v0').textContent,soc:q('#soc').textContent,real:q('#rv').textContent,alerts:q('#als').textContent}};
+const read=()=>{const R=c.shadowRoot,q=x=>R.querySelector(x);return{conf:q('#cf').hidden?null:q('#cf').textContent,title:q('#st').textContent,why:q('#why').textContent,hook:q('#ga').textContent,flow:q('#v0').textContent,labels:[0,1,2,3,4,5,6,7].map(i=>q('#v'+i).textContent+'|'+q('#w'+i).textContent),soc:q('#soc').textContent,real:q('#rv').textContent,alerts:q('#als').textContent}};
 const expect=f=>Object.assign(eval('('+read+')'),{check:f});
 const drop=(...k)=>()=>{for(const x of k){assert(x in st,x);delete st[x]}};
 const cases=async()=>{
@@ -23,6 +23,7 @@ await run('g_ok','overview',1100,false,null,expect(r=>assert.equal(r.conf,null))
 await run('h_nostate','overview',1100,false,drop('sensor.ac_grid_state'),expect(r=>{assert.match(r.conf,/^1 entity.*st: sensor\.ac_grid_state/);assert.equal(r.title,'Shelly state not found');assert.doesNotMatch(r.title+r.why+r.hook,/not connected|run on battery/i)}));
 await run('i_off','overview',1100,false,off,expect(r=>{assert.equal(r.conf,null);assert.equal(r.title,'Hook-up not connected')}));
 await run('j_partial','overview',1100,false,drop('sensor.inverter_input_current','switch.battery_charger','sensor.battery_soc'),expect(r=>{assert.match(r.conf,/^3 entities/);assert.match(r.why,/margin left is unknown/);assert.match(r.hook,/^n\/a/);assert.equal(r.flow,'n/a');assert.equal(r.soc,'n/a');assert.match(r.real,/charger unknown, grid to sockets closed/)}));
+await run('p_labels','overview',1100,false,drop('sensor.inverter_output_current','sensor.inverter_output_power','sensor.battery_current','sensor.battery_power','sensor.solar_current','sensor.solar_power','sensor.battery_charger_power'),expect(r=>{for(const i of [1,3,5,6])assert.equal(r.labels[i],'n/a|n/a','label '+i);assert.equal(r.labels[7],'n/a|');assert.equal(r.labels[0],'1.3 A|n/a');assert.equal(r.labels[4],'0.6 A|n/a');assert.equal(r.labels[2],'0.0 A|0 W')}));
 await run('k_null','overview',1100,false,drop('sensor.solar_current','sensor.solar_power'),expect(r=>assert.equal(r.conf,null)),{entities:{sa:null,sw:null}});
 await run('l_alert','overview',1100,false,()=>{drop('binary_sensor.grid_alert_2_manual_mode')();set('binary_sensor.my_manual','on')},expect(r=>{assert.equal(r.conf,null);assert.match(r.alerts,/Manual mode/)}),{entities:{al2:'binary_sensor.my_manual'}});
 // The limit helper is optional: without it the limit goes straight to the Shelly

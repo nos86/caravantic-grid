@@ -144,10 +144,12 @@ const km=()=>{const g=E.gps,m=E.mem,a=att(g,'lat'),b=att(m,'lat_s'),r=Math.PI/18
 let alertKey='',missKey='',on=false;
 // Not in Home Assistant at all: wrong name or disabled entity. Different from "unavailable", which means the device is off.
 const lost=k=>!!E[k]&&!s(E[k]),cl=k=>ok(E[k])?(s(E[k]).state==='on'?'closed':'open'):'unknown';
+// Reading with its unit, or n/a: a missing measurement must not look like a real zero
+const val=(k,d,u,q=ok(k))=>q?f(num(k),d)+' '+u:'n/a';
 function conf(){const m=Object.keys(E0).filter(lost),key=m.join();if(key===missKey)return;missKey=key;$('cf').hidden=!m.length;
 tx($('cn'),m.length===1?'1 entity not found in Home Assistant.':m.length+' entities not found in Home Assistant.');
 $('cl').replaceChildren(...m.map(k=>{const e=document.createElement('li');e.textContent=k+': '+E[k];return e}))}
-function ui(){conf();on=ok(E.st);const noSt=!s(E.st),mA=ok(E.i0)&&ok(E.i1),hasSoc=ok(E.soc);
+function ui(){conf();on=ok(E.st);const noSt=!s(E.st),mA=ok(E.i0)&&ok(E.i1),hasSoc=ok(E.soc),mW=ok(E.w0)&&ok(E.w1),mU=ok(E.bw)&&ok(E.wl)&&!['bv','dc','sw','aw'].some(lost);
 if(on){S.st=s(E.st).state;S.mode=ok(E.mode)?s(E.mode).state:S.mode;for(const k of['L','N','K','TO','site'])S[k]=num(E[k],S[k]);S.th=num(E.th);const r=[ok(E.k0)?s(E.k0).state==='on':true,ok(E.k1)?s(E.k1).state==='on':true];
 S.fb=S.st==='FULL'?[true,true]:S.st==='NOCH'?[false,true]:S.st==='ISL'?[true,false]:r;S.real=r;const q=ok(E.relays)?REL.indexOf(s(E.relays).state):-1;if(q>=0)S.fb=[q%2===1,q>1]}
 tx($('rv'),on?'Real relays now: charger '+cl('k0')+', grid to sockets '+cl('k1')+'.':'');
@@ -158,7 +160,7 @@ else if(!on){t='Hook-up not connected';y='The sockets run on battery. If only th
 else if(S.st==='START'){t='Shelly starting';y='The script is reading the stored settings.'}
 else if(S.mode==='OVERRIDE'){t='Automation paused';y="A relay was moved by hand. The automation does not act until the override ends."}
 else if(S.st==='MAN'){t='Manual control';y="Move the simulated relays in the diagram. The automation does not act."}
-else if(isl){t='Sockets on battery, limit exceeded';y=load<=lr?'Back to the grid after '+S.N+' min in a row below '+f(lr,1)+' A.':'Back to the grid once the sockets stay below '+f(lr,1)+' A for '+S.N+' min.'}
+else if(isl){t='Sockets on battery, limit exceeded';y=ok(E.il)&&load<=lr?'Back to the grid after '+S.N+' min in a row below '+f(lr,1)+' A.':'Back to the grid once the sockets stay below '+f(lr,1)+' A for '+S.N+' min.'}
 else if(S.st==='NOCH'){t='On grid, charging paused';y='Sockets and charger together exceed the limit. The sockets come first.'}
 else{t='On grid, battery charging';y=!mA?'Current not measured: the margin left is unknown.':S.th>=.7&&I>S.L?'Close to the limit: charging will pause soon.':f(Math.max(0,S.L-I),1)+' A left before the limit.'}
 tx($('st'),t);tx($('why'),y);
@@ -175,15 +177,15 @@ if(av(9))A.push(['Protection inactive','The script on the Shelly is stopped or d
 const key=A.map(q=>q[0]).join('|');if(key!==alertKey){alertKey=key;$('als').innerHTML=A.map((q,i)=>`<div class="al ${q[3]||''}"><div><b>${q[0]}</b><span></span></div><div class="row">${q[2].map(z=>`<button>${z[0]}</button>`).join('')}</div></div>`).join('')}
 [...$('als').children].forEach((e,i)=>{tx(e.querySelector('span'),A[i][1]);e.querySelectorAll('button').forEach((z,j)=>z.onclick=A[i][2][j][1])});
 $('ga').innerHTML=noSt?'Unknown':on?(mA?f(I,1):'n/a')+' <span>of '+f(S.L)+' A</span>':'Not connected';bar($('gb'),on&&!mA?0:I/S.L,I>S.L?'r':I>.9*S.L?'w':'');
-tx($('gt'),noSt?'':!on?'The limit can be set when the Shelly is connected.':f(gw)+' W'+(S.L===10?'. 10 A is the Shelly maximum.':''));
+tx($('gt'),noSt?'':!on?'The limit can be set when the Shelly is connected.':(mW?f(gw)+' W':'Power not available')+(S.L===10?'. 10 A is the Shelly maximum.':''));
 R.querySelectorAll('#lim button').forEach(z=>z.setAttribute('aria-pressed',+z.dataset.x===S.L&&!av(1)));
 R.querySelectorAll('#md button').forEach(z=>z.setAttribute('aria-pressed',z.dataset.m===S.mode));
 R.querySelectorAll('.seg button,.q button,#df,#ov button').forEach(z=>z.disabled=!on);
 const ovr=on&&S.mode==='OVERRIDE';$('cmd').className='card'+(ovr?' o':'');$('md').hidden=ovr;$('ov').hidden=!ovr;if(ovr){const q=(Date.now()-new Date(s(E.mode).last_changed))/1000,z=Math.max(0,60*S.TO-q);tx($('ot'),'Back to automatic by itself in about '+hm(z)+'.');bar($('ob'),z/(60*S.TO),'w')}
 tx($('mt'),ovr?'You can still move the simulated relays in the diagram.':S.mode==='MANUAL'?'Move the simulated relays in the diagram. It stays like this until you choose Automatic.':'The Shelly decides. Tapping a simulated relay in the diagram starts an override.');
-tx($('soc'),hasSoc?f(soc)+'%':'n/a');bar($('sb'),soc/100,soc<=20?'r':'');tx($('bt'),!ok(E.ba)?'Current not available':Math.abs(ba)<.05?'Idle':(ba>0?'Charging at ':'Discharging at ')+f(Math.abs(ba),1)+' A ('+f(Math.abs(bw))+' W)');
+tx($('soc'),hasSoc?f(soc)+'%':'n/a');bar($('sb'),soc/100,soc<=20?'r':'');tx($('bt'),!ok(E.ba)?'Current not available':Math.abs(ba)<.05?'Idle':(ba>0?'Charging at ':'Discharging at ')+f(Math.abs(ba),1)+' A'+(ok(E.bw)?' ('+f(Math.abs(bw))+' W)':''));
 const inS=k1||noSt?0:wl/.9;[k1?num(E.w1):0,k0?num(E.w0):0,k0?dcW:0,inS,wl,ut,sw,aw].forEach((w,i)=>F[i].w=w<2?0:w);F[4].k=k1?'g':'b';
-[[noSt||on&&!mA?'n/a':on?f(I,1)+' A':'none',on,on?f(gw)+' W':''],[f(num(E.sa),1)+' A',sw>0,f(sw)+' W'],[f(num(E.aa),1)+' A',aw>0,f(aw)+' W'],[f(load,1)+' A',load>0,f(wl)+' W'],[k0?f(num(E.i0),1)+' A':'off',k0,k0?f(num(E.w0))+' W':''],[(ba>.05?'+':'')+f(ba,1)+' A',1,f(bw)+' W'],[f(load,1)+' A',load>0,f(wl)+' W'],[f(ut/bv,1)+' A',1,f(ut)+' W']].forEach(([p,o,w],i)=>{$('i'+i).classList.toggle('no',!o);tx($('v'+i),p);tx($('w'+i),w)});
+[[noSt||on&&!mA?'n/a':on?f(I,1)+' A':'none',on,on?(mW?f(gw)+' W':'n/a'):''],[val(E.sa,1,'A'),sw>0,val(E.sw,0,'W')],[val(E.aa,1,'A'),aw>0,val(E.aw,0,'W')],[val(E.il,1,'A'),load>0,val(E.wl,0,'W')],[k0?val(E.i0,1,'A'):noSt?'n/a':'off',k0,k0?val(E.w0,0,'W'):''],[(ba>.05?'+':'')+val(E.ba,1,'A'),1,val(E.bw,0,'W')],[val(E.il,1,'A'),load>0,val(E.wl,0,'W')],[mU?f(ut/bv,1)+' A':'n/a',1,mU?f(ut)+' W':'']].forEach(([p,o,w],i)=>{$('i'+i).classList.toggle('no',!o);tx($('v'+i),p);tx($('w'+i),w)});
 tx($('sc2'),hasSoc?f(soc)+'%':'?');$('lv2').setAttribute('width',52*soc/100);$('lv2').setAttribute('fill',soc<=20?'#d3423a':'#1fa884');
 [k1,k0].forEach((q,j)=>{$('r'+j).setAttribute('aria-checked',q);$('r'+j).setAttribute('aria-disabled',!on)});$('r0').setAttribute('class','rl'+(k1||!on?'':' op')+(on?'':' un'));$('r1').setAttribute('class','rl'+(k0||!on?'':' op')+(on?'':' un'));
 if(!tech)return;
@@ -191,7 +193,7 @@ R.querySelectorAll('#kk button').forEach(z=>z.setAttribute('aria-pressed',Math.a
 tx($('kt'),({1.05:'1.05: for hot or old hook-up posts. ',1.13:'1.13: default. ',1.17:'1.17: uses more, with a higher risk of a trip. '}[S.K]||f(S.K,2)+'. ')+'Tolerates '+f(kl(),1)+' A continuous.');
 tx($('lv'),f(S.L)+' A');tx($('no'),S.N+' min');tx($('oo'),hm(S.TO*60));tx($('th'),on&&ok(E.th)?f(S.th*100)+'%':'n/a');
 const dl=(e,r)=>{if(e.children.length!==r.length*2)e.innerHTML=r.map(()=>'<dt></dt><dd></dd>').join('');r.forEach(([p,q],i)=>{tx(e.children[2*i],p);tx(e.children[2*i+1],q)})},nd=x=>on?x:'n/a',D2=km(),ca=x=>x?'closed':'open';
-dl($('d1'),[['State',nd(NM[S.st])],['Reason',nd(ok(E.why)?s(E.why).state||'none':'n/a')],['Mode',nd(S.mode)],['K0 charger, simulated / real',nd(ca(S.fb[0])+' / '+cl('k0'))],['K1 grid to sockets, simulated / real',nd(ca(S.fb[1])+' / '+cl('k1'))],['I0, charger',nd(f(num(E.i0),2)+' A')],['I1, inverter input',nd(f(num(E.i1),2)+' A')],['IL, inverter output',f(load,2)+' A'],['Lr, return threshold',nd(f(lr,2)+' A')]]);
+dl($('d1'),[['State',nd(NM[S.st])],['Reason',nd(ok(E.why)?s(E.why).state||'none':'n/a')],['Mode',nd(S.mode)],['K0 charger, simulated / real',nd(ca(S.fb[0])+' / '+cl('k0'))],['K1 grid to sockets, simulated / real',nd(ca(S.fb[1])+' / '+cl('k1'))],['I0, charger',nd(val(E.i0,2,'A'))],['I1, inverter input',nd(val(E.i1,2,'A'))],['IL, inverter output',val(E.il,2,'A')],['Lr, return threshold',nd(f(lr,2)+' A')]]);
 dl($('d2'),[['Shelly 2PM',noSt?'not configured':on?'connected':'unreachable'],['Script',nd(ok(E.script)?(s(E.script).state==='on'?'running':'stopped'):'n/a')],['EM Mini',!s(E.il)?'not configured':ok(E.il)?'connected':'unreachable'],['Hook-up counter',nd(String(S.site))],['Distance from the saved location',D2==null?'n/a':D2<1?'under 1 km':f(D2)+' km'],['Limit confirmed here',nd(!ok(E.al1)?'n/a':av(1)?'no':'yes')],['2PM temperature',ok(E.temp)?f(num(E.temp),1)+' °C':'n/a']]);
 if(Date.now()-hT>60000){hT=Date.now();history()}}
 async function history(){try{const z=Date.now(),r=await host._h.callWS({type:'history/history_during_period',start_time:new Date(z-72e5).toISOString(),end_time:new Date(z).toISOString(),entity_ids:[E.th],minimal_response:true,no_attributes:true}),l=(r[E.th]||[]).map(q=>[(q.lu||q.lc)*1000,parseFloat(q.s)]);
