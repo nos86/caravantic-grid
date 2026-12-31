@@ -166,7 +166,7 @@ const val=(k,d,u,q=ok(k))=>q?f(num(k),d)+' '+u:'n/a';
 function conf(){const m=Object.keys(E0).filter(lost),key=m.join();if(key===missKey)return;missKey=key;$('cf').hidden=!m.length;
 tx($('cn'),m.length===1?'1 entity not found in Home Assistant.':m.length+' entities not found in Home Assistant.');
 $('cl').replaceChildren(...m.map(k=>{const e=document.createElement('li');e.textContent=k+': '+E[k];return e}))}
-function ui(){conf();on=ok(E.st);const noSt=!s(E.st),mA=ok(E.i0)&&ok(E.i1),hasSoc=ok(E.soc),mW=ok(E.w0)&&ok(E.w1),mU=ok(E.bw)&&ok(E.wl)&&!['bv','dc','sw','aw'].some(lost);
+function ui(){conf();on=ok(E.st);const noSt=!s(E.st),mA=ok(E.i0)&&ok(E.i1),hasSoc=ok(E.soc),mW=ok(E.w0)&&ok(E.w1),mU=['bw','wl','bv'].every(k=>ok(E[k]))&&['sw','aw'].every(k=>!E[k]||ok(E[k]));
 if(on){S.st=s(E.st).state;S.mode=ok(E.mode)?s(E.mode).state:S.mode;for(const k of['L','N','K','TO','site'])S[k]=num(E[k],S[k]);S.th=num(E.th);const r=[ok(E.k0)?s(E.k0).state==='on':true,ok(E.k1)?s(E.k1).state==='on':true];
 S.fb=S.st==='FULL'?[true,true]:S.st==='NOCH'?[false,true]:S.st==='ISL'?[true,false]:r;S.real=r;const q=ok(E.relays)?REL.indexOf(s(E.relays).state):-1;if(q>=0)S.fb=[q%2===1,q>1]}
 tx($('rv'),on?'Real relays now: charger '+cl('k0')+', grid to sockets '+cl('k1')+'.':'');
