@@ -45,6 +45,15 @@ Because a 6 A breaker does not trip at 6 A. It trips on **heat**, which takes ti
 4. [Installing the dry run](docs/installation.md)
 5. Optional: [Home Assistant](integrations/home-assistant/README.md)
 
+## Home Assistant card
+
+An optional card shows the power flow and changes the settings. From the first release on, it can be installed from the Home Assistant Marketplace, or HACS on older versions, by adding this repository from its link.
+
+![The card, with sample data. The banner says that the relays are simulated and the hook-up is not protected](integrations/home-assistant/img/overview.png)
+
+> [!IMPORTANT]
+> The card alone does nothing: it needs the script on the Shelly. In v1 the relays are simulated, so **the hook-up is not protected**. [What to install, and in which order](integrations/home-assistant/README.md).
+
 ## With and without Home Assistant
 
 | Feature | Shelly only | With Home Assistant |

@@ -1,4 +1,4 @@
-# Example. Replace the entities with your own; the README lists all the keys.
+# Example. Replace the entities with your own; the README lists all the keys. Write null for the devices you do not have.
 title: Grid and battery
 views:
   - title: Overview
