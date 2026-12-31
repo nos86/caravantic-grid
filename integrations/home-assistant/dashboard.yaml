@@ -1,0 +1,29 @@
+# Example. Replace the entities with your own; the README lists all the keys.
+title: Grid and battery
+views:
+  - title: Overview
+    path: overview
+    icon: mdi:transmission-tower
+    type: panel
+    cards:
+      - type: custom:grid-battery-card
+        view: overview
+        entities:          # repeat the same lines in both views
+          k0: switch.battery_charger
+          k1: switch.inverter_input
+          i0: sensor.battery_charger_current
+          i1: sensor.inverter_input_current
+          il: sensor.inverter_output_current
+  - title: Technical
+    path: technical
+    icon: mdi:tune
+    type: panel
+    cards:
+      - type: custom:grid-battery-card
+        view: technical
+        entities:          # repeat the same lines in both views
+          k0: switch.battery_charger
+          k1: switch.inverter_input
+          i0: sensor.battery_charger_current
+          i1: sensor.inverter_input_current
+          il: sensor.inverter_output_current

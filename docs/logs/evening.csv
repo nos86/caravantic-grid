@@ -1,0 +1,4 @@
+seconds,transition,reason,th,th_real,I0,I1,IL,temp,L
+0,START>FULL,startup,0.75,0.75,0.25,0.06,0,61,10
+410,FULL>ISL,th 100%,1.34,1.34,0.27,0.06,0.05,61.4,4
+1310,ISL>FULL,load below threshold,0.48,0.48,0.26,0,0.05,61.8,4

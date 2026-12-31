@@ -1,0 +1,100 @@
+# Helpers of the integration, as a Home Assistant package.
+# Transcribed from helpers created by hand on the original camper: NOT tried yet as a package.
+# "ac_grid" is the name given to the Shelly 2PM in Home Assistant. Replace with your own entities:
+#   switch.inverter_input and binary_sensor.inverter_input_* (channel K1), sensor.battery_soc (state of charge),
+#   sensor.inverter_output_power (inverter output power).
+
+mqtt:
+  sensor:
+    # Last site seen (lat_s, lon_s) and site where the limit was chosen (lat_l, lon_l)
+    - name: Grid memory
+      unique_id: grid_memory
+      state_topic: caravantic/memory
+      value_template: "{{ value_json.ts }}"
+      json_attributes_topic: caravantic/memory
+    - name: Grid last position
+      unique_id: grid_last_position
+      state_topic: caravantic/position
+      value_template: "{{ value_json.ts }}"
+      json_attributes_topic: caravantic/position
+
+template:
+  - sensor:
+      - name: Grid last breaker heat
+        unique_id: grid_last_breaker_heat
+        state_class: measurement
+        state: "{{ states('sensor.ac_grid_breaker_heat')|float(this.state|float(0) if this is defined and this else 0) }}"
+
+  - number:
+      # Use this to change the limit: it also saves the position where it was chosen
+      - name: Grid limit
+        unique_id: grid_limit
+        unit_of_measurement: A
+        min: 2
+        max: 10
+        step: 1
+        state: "{{ states('number.ac_grid_hook_up_limit') }}"
+        set_value:
+          - action: number.set_value
+            target:
+              entity_id: number.ac_grid_hook_up_limit
+            data:
+              value: "{{ value }}"
+          - action: mqtt.publish
+            data:
+              topic: caravantic/memory
+              qos: "1"
+              retain: true
+              payload: >-
+                {% set t='sensor.grid_last_position' %}{% set m='sensor.grid_memory' %}
+                {{ {'ts': now().isoformat(timespec='seconds'),
+                    'lat_s': state_attr(m,'lat_s'), 'lon_s': state_attr(m,'lon_s'),
+                    'lat_l': state_attr(t,'lat'), 'lon_l': state_attr(t,'lon')} | to_json }}
+
+  - binary_sensor:
+      - name: Grid alert 1 new hook-up
+        unique_id: grid_alert_1
+        state: >-
+          {% set t='sensor.grid_last_position' %}{% set m='sensor.grid_memory' %}
+          {% set la=state_attr(t,'lat') %}{% set lb=state_attr(m,'lat_l') %}
+          {{ states('sensor.ac_grid_state') not in ['unavailable','unknown']
+             and (la is none or lb is none or distance(la, state_attr(t,'lon'), lb, state_attr(m,'lon_l')) > 1) }}
+      - name: Grid alert 2 manual mode
+        unique_id: grid_alert_2
+        state: "{{ is_state('select.ac_grid_mode','MANUAL') }}"
+      - name: Grid alert 3 limit exceeded
+        unique_id: grid_alert_3
+        state: "{{ is_state('sensor.ac_grid_state','ISL') }}"
+      - name: Grid alert 4 override
+        unique_id: grid_alert_4
+        state: "{{ is_state('select.ac_grid_mode','OVERRIDE') }}"
+      - name: Grid alert 5 breaker tripped
+        unique_id: grid_alert_5
+        delay_on: "00:02:00"
+        state: >-
+          {{ is_state('sensor.ac_grid_state','unavailable')
+             and states('sensor.grid_last_breaker_heat')|float(0) >= 0.8 }}
+      - name: Grid alert 6 battery low
+        unique_id: grid_alert_6
+        state: >-
+          {{ (states('sensor.ac_grid_state') in ['unavailable','ISL'] or is_state('switch.inverter_input','off'))
+             and states('sensor.battery_soc')|float(100) <= 20 }}
+      - name: Grid alert 7 high load on battery
+        unique_id: grid_alert_7
+        delay_on: "00:00:10"
+        state: >-
+          {{ (states('sensor.ac_grid_state') in ['unavailable','ISL'] or is_state('switch.inverter_input','off'))
+             and states('sensor.inverter_output_power')|float(0) > 1900 }}
+      - name: Grid alert 8 Shelly protection
+        unique_id: grid_alert_8
+        state: >-
+          {{ (is_state('sensor.ac_grid_state','ISL') and is_state('sensor.ac_grid_reason','Shelly protection'))
+             or is_state('binary_sensor.inverter_input_overheating','on')
+             or is_state('binary_sensor.inverter_input_overpowering','on')
+             or is_state('binary_sensor.inverter_input_overvoltage','on')
+             or is_state('binary_sensor.inverter_input_overcurrent','on') }}
+      - name: Grid alert 9 protection inactive
+        unique_id: grid_alert_9
+        delay_on: "00:02:00"
+        state: >-
+          {{ is_state('sensor.ac_grid_state','START') or is_state('switch.ac_grid_dry_run','off') }}
