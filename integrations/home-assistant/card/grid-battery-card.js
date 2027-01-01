@@ -28,7 +28,6 @@ const USUAL_ENTITIES = {
   return_delay: 'number.ac_grid_return_delay',
   breaker_margin: 'number.ac_grid_breaker_margin',
   override_duration: 'number.ac_grid_override_duration',
-  hook_up_counter: 'number.ac_grid_hook_up_counter',
   script: 'switch.ac_grid_dry_run',
   simulated_relays: 'select.ac_grid_simulated_relays',
   // Shelly: relays and measurements
@@ -71,7 +70,6 @@ const SETTINGS_GROUPS = [
       ['return_delay', 'number', 'Return delay'],
       ['breaker_margin', 'number', 'Breaker margin'],
       ['override_duration', 'number', 'Override duration'],
-      ['hook_up_counter', 'number', 'Hook-up counter'],
       ['script', 'switch', 'Script running'],
       ['simulated_relays', 'select', 'Simulated relays'],
     ],
@@ -135,7 +133,7 @@ for (const group of SETTINGS_GROUPS) {
 const SIMULATED_RELAYS = ['NONE', 'K0', 'K1', 'K0+K1'];
 
 // Values written by "Restore defaults"
-const DEFAULT_SETTINGS = { breaker_margin: 1.13, return_delay: 15, override_duration: 120 };
+const DEFAULT_SETTINGS = { breaker_margin: 1.05, return_delay: 15, override_duration: 120 };
 
 // Settings changed with the - and + buttons, in minutes
 const STEPPERS = {
@@ -1479,10 +1477,9 @@ class CardView {
     this.heat = 0;
     this.settings = {
       hook_up_limit: 10,
-      breaker_margin: 1.13,
+      breaker_margin: 1.05,
       return_delay: 15,
       override_duration: 120,
-      hook_up_counter: 0,
     };
     this.closed = { charger: true, sockets: true }; // simulated relays
     this.realClosed = null; // real relays
@@ -2392,8 +2389,8 @@ class CardView {
     if (!this.isKnown('breaker_margin')) return 'n/a';
     const margin = this.settings.breaker_margin;
     const descriptions = {
-      1.05: '1.05: for hot or old hook-up posts. ',
-      1.13: '1.13: default. ',
+      1.05: '1.05: default, keeps a margin for sudden loads. ',
+      1.13: '1.13: fewer switches to battery, no margin for sudden loads. ',
       1.17: '1.17: uses more, with a higher risk of a trip. ',
     };
     const description = descriptions[margin] || this.format(margin, 2) + '. ';
@@ -2481,11 +2478,6 @@ class CardView {
         entities.inverter_output_current,
         'EM Mini',
         deviceText(!this.entity('inverter_output_current'), this.isKnown('inverter_output_current')),
-      ],
-      [
-        entities.hook_up_counter,
-        'Hook-up counter',
-        this.ifConnected(known('hook_up_counter', String(this.settings.hook_up_counter))),
       ],
       [
         entities.shelly_temperature,

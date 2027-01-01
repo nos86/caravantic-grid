@@ -20,7 +20,6 @@ views:
           return_delay: number.ac_grid_return_delay
           breaker_margin: number.ac_grid_breaker_margin
           override_duration: number.ac_grid_override_duration
-          hook_up_counter: number.ac_grid_hook_up_counter
           script: switch.ac_grid_dry_run
           simulated_relays: select.ac_grid_simulated_relays
           charger_relay: switch.battery_charger

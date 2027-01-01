@@ -62,7 +62,7 @@ In YAML they go under the `entities` key:
 
 | Keys | Meaning |
 |---|---|
-| `state` `breaker_heat` `reason` `mode` `hook_up_limit` `return_delay` `breaker_margin` `override_duration` `hook_up_counter` `simulated_relays` | Shelly virtual components |
+| `state` `breaker_heat` `reason` `mode` `hook_up_limit` `return_delay` `breaker_margin` `override_duration` `simulated_relays` | Shelly virtual components |
 | `script` `charger_relay` `sockets_relay` `shelly_temperature` | script, real relays (read only), temperature |
 | `charger_current` `inverter_input_current` `charger_power` `inverter_input_power` `hook_up_power` | current and power of the two channels, total power from the post |
 | `inverter_output_current` `inverter_output_power` | current and power at the inverter output |
@@ -71,7 +71,7 @@ In YAML they go under the `entities` key:
 
 ## Moving to another hook-up
 
-**Nothing notices that you moved.** The Shelly starts again with the last limit, which may be too high for the new post. At every new hook-up, set the limit by hand and add 1 to the hook-up counter, as in [the installation guide](../../docs/installation.md). Earlier versions detected it from the GPS position, with helpers and automations that are [still in the history](https://github.com/nos86/caravantic-grid/tree/59d6296746e01eeb9a772ef25b07b798bbda6de9/integrations/home-assistant).
+**Nothing notices that you moved.** The Shelly starts again with the last limit, which may be too high for the new post. At every new hook-up, set the limit by hand, as in [the installation guide](../../docs/installation.md). Earlier versions detected it from the GPS position, with helpers and automations that are [still in the history](https://github.com/nos86/caravantic-grid/tree/59d6296746e01eeb9a772ef25b07b798bbda6de9/integrations/home-assistant).
 
 The settings live only in the Shelly: Home Assistant keeps no copy, and they cannot be changed while the Shelly is offline.
 

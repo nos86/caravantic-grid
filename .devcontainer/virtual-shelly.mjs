@@ -6,7 +6,7 @@ import vm from 'node:vm';
 export const VC = {
   'number:200': 'input_number.fake_limit', 'number:201': 'input_number.fake_return_delay',
   'number:202': 'input_number.fake_margin', 'number:203': 'input_number.fake_override_duration',
-  'number:204': 'input_number.fake_heat', 'number:205': 'input_number.fake_counter',
+  'number:204': 'input_number.fake_heat',
   'enum:200': 'input_select.fake_mode', 'enum:201': 'input_select.fake_state', 'enum:202': 'input_select.fake_relays',
   'text:200': 'input_text.fake_reason',
 };
