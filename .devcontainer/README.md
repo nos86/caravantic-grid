@@ -20,7 +20,7 @@ If port 8123 is missing or the page answers **502**, add port 8123 in the Ports 
 |---|---|
 | Playground | a copy of [`dashboard.yaml`](../integrations/home-assistant/dashboard.yaml), everything defined. Editable: pencil, then the card's own pencil, opens its settings form |
 | Test cases > Controls | loads, sources and settings of the [simulated Shelly](#the-simulated-shelly), and **Missing readings**, which makes the Shelly, the battery, the solar or the alternator `unknown` or `unavailable` |
-| Test cases, other tabs | the card without the alternator, with a wrong name, with the Shelly only, with nothing defined |
+| Test cases, other tabs | the card without the alternator, with a wrong name, with currents but no power, with the Shelly only, with nothing defined |
 
 Test cases is a file, so it cannot be edited from the browser.
 

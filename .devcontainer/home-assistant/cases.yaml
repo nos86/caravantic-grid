@@ -77,6 +77,27 @@ views:
           aa: sensor.this_does_not_exist
           aw: sensor.alternator_power
 
+  - title: Currents only
+    path: currents-only
+    type: panel
+    cards:
+      - type: custom:grid-battery-card
+        view: overview
+        entities:
+          st: sensor.ac_grid_state
+          why: sensor.ac_grid_reason
+          mode: select.ac_grid_mode
+          L: number.ac_grid_hook_up_limit
+          relays: select.ac_grid_simulated_relays
+          i0: sensor.battery_charger_current
+          i1: sensor.inverter_input_current
+          il: sensor.inverter_output_current
+          dc: sensor.battery_charger_dc_current
+          sa: sensor.solar_current
+          aa: sensor.alternator_current
+          ba: sensor.battery_current
+          soc: sensor.battery_soc
+
   - title: Shelly only
     path: shelly-only
     type: panel
