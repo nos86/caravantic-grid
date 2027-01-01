@@ -18,15 +18,15 @@ If port 8123 is missing or the page answers **502**, add port 8123 in the Ports 
 
 | Dashboard | Content |
 |---|---|
-| Example dashboard | [`dashboard.yaml`](../integrations/home-assistant/dashboard.yaml) as it is in the repository: everything defined |
-| Playground | the same card, but editable: pencil, then the card's own pencil, opens its settings form |
+| Playground | a copy of [`dashboard.yaml`](../integrations/home-assistant/dashboard.yaml), everything defined. Editable: pencil, then the card's own pencil, opens its settings form |
 | Test cases > Controls | loads, sources and settings of the [simulated Shelly](#the-simulated-shelly), and **Missing readings**, which makes the Shelly, the battery, the solar or the alternator `unknown` or `unavailable` |
 | Test cases, other tabs | the card without the alternator, with a wrong name, with the Shelly only, with nothing defined |
 
-Example dashboard and Test cases are files, so they cannot be edited from the browser.
+Test cases is a file, so it cannot be edited from the browser.
 
 - **Card** changed in the repository: reload the page.
-- **Example dashboard or `cases.yaml`** changed: three-dot menu > Refresh.
+- **`cases.yaml`** changed: three-dot menu > Refresh.
+- **`dashboard.yaml`** changed: delete Playground in Settings > Dashboards, then run `node .devcontainer/setup.mjs`. Your edits to Playground are lost.
 - **Helpers, `fake_devices.yaml` or `configuration.yaml`** changed: restart Home Assistant from Settings. The fake values go back to the initial ones.
 
 To start from scratch, rebuild the container after `sudo git clean -fdX .devcontainer`.

@@ -29,8 +29,8 @@ lovelace:
       title: Test cases
       icon: mdi:test-tube
       filename: cases.yaml
-    repo-example:
+    repo-example:   # hidden: ../setup.mjs copies it into Playground
       mode: yaml
       title: Example dashboard
-      icon: mdi:transmission-tower
+      show_in_sidebar: false
       filename: repo/dashboard.yaml
