@@ -82,6 +82,14 @@ if (!entries.length) {
   if (flow.type === 'form') flow = await api('POST', '/api/config/config_entries/flow/' + flow.flow_id, { broker: 'localhost', port: 1883, other_settings: { set_client_cert: false, set_ca_cert: 'off' } });
   if (flow.type !== 'create_entry') throw new Error('MQTT not configured: ' + JSON.stringify(flow));
 }
+// A dashboard that can be edited from the browser, unlike the ones in YAML. Created once: your changes stay
+const playground = 'playground-card';
+if (!(await command({ type: 'lovelace/dashboards/list' })).some(d => d.url_path === playground)) {
+  const { views } = await command({ type: 'lovelace/config', url_path: 'repo-example' });
+  await command({ type: 'lovelace/dashboards/create', url_path: playground, title: 'Playground', icon: 'mdi:pencil', mode: 'storage', show_in_sidebar: true, require_admin: false });
+  await command({ type: 'lovelace/config/save', url_path: playground, config: { views } });
+}
+
 // Made-up position, in the Atlantic. No saved site: alert 1 stays on until a limit is chosen
 await retry('MQTT', () => api('POST', '/api/services/mqtt/publish', { topic: 'caravantic/position', retain: true, payload: JSON.stringify({ ts: new Date().toISOString(), lat: 0.5, lon: 0.5 }) }));
 console.log(`Home Assistant is ready on port 8123. User: ${USER}, password: ${PASSWORD}`);

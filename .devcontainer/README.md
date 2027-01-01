@@ -19,10 +19,11 @@ If the page answers **502**, remove port 8123 in the Ports tab and add it again.
 | Dashboard | Content |
 |---|---|
 | Example dashboard | [`dashboard.yaml`](../integrations/home-assistant/dashboard.yaml) as it is in the repository: everything defined |
+| Playground | the same card, but editable: pencil, then the card's own pencil, opens its settings form |
 | Test cases > Controls | values of the fake devices, and **Missing readings**, which makes the Shelly, the battery, the solar or the alternator `unknown` or `unavailable` |
 | Test cases, other tabs | the card without the alternator, with a wrong name, with the Shelly only, with nothing defined |
 
-To try the settings form of the card, create a dashboard in Settings > Dashboards and add the card there: the two above are files, so they cannot be edited from the browser.
+Example dashboard and Test cases are files, so they cannot be edited from the browser.
 
 - **Card** changed in the repository: reload the page.
 - **Example dashboard or `cases.yaml`** changed: three-dot menu > Refresh.
