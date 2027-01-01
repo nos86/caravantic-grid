@@ -44,27 +44,27 @@ views:
       - type: custom:grid-battery-card
         view: overview
         entities: &no_alternator
-          st: sensor.ac_grid_state
-          th: sensor.ac_grid_breaker_heat
-          why: sensor.ac_grid_reason
+          state: sensor.ac_grid_state
+          breaker_heat: sensor.ac_grid_breaker_heat
+          reason: sensor.ac_grid_reason
           mode: select.ac_grid_mode
-          L: number.ac_grid_hook_up_limit
-          setL: number.grid_limit
-          relays: select.ac_grid_simulated_relays
-          i0: sensor.battery_charger_current
-          i1: sensor.inverter_input_current
-          w0: sensor.battery_charger_power
-          w1: sensor.inverter_input_power
-          gw: sensor.grid_power
-          il: sensor.inverter_output_current
-          wl: sensor.inverter_output_power
-          dc: sensor.battery_charger_dc_current
-          sa: sensor.solar_current
-          sw: sensor.solar_power
-          ba: sensor.battery_current
-          bw: sensor.battery_power
-          bv: sensor.battery_voltage
-          soc: sensor.battery_soc
+          hook_up_limit: number.ac_grid_hook_up_limit
+          limit_helper: number.grid_limit
+          simulated_relays: select.ac_grid_simulated_relays
+          charger_current: sensor.battery_charger_current
+          inverter_input_current: sensor.inverter_input_current
+          charger_power: sensor.battery_charger_power
+          inverter_input_power: sensor.inverter_input_power
+          hook_up_power: sensor.grid_power
+          inverter_output_current: sensor.inverter_output_current
+          inverter_output_power: sensor.inverter_output_power
+          charger_output_current: sensor.battery_charger_dc_current
+          solar_current: sensor.solar_current
+          solar_power: sensor.solar_power
+          battery_current: sensor.battery_current
+          battery_power: sensor.battery_power
+          battery_voltage: sensor.battery_voltage
+          battery_charge: sensor.battery_soc
 
   - title: Wrong name
     path: wrong-name
@@ -74,8 +74,8 @@ views:
         view: overview
         entities:
           <<: *no_alternator
-          aa: sensor.this_does_not_exist
-          aw: sensor.alternator_power
+          alternator_current: sensor.this_does_not_exist
+          alternator_power: sensor.alternator_power
 
   - title: Currents only
     path: currents-only
@@ -84,19 +84,19 @@ views:
       - type: custom:grid-battery-card
         view: overview
         entities:
-          st: sensor.ac_grid_state
-          why: sensor.ac_grid_reason
+          state: sensor.ac_grid_state
+          reason: sensor.ac_grid_reason
           mode: select.ac_grid_mode
-          L: number.ac_grid_hook_up_limit
-          relays: select.ac_grid_simulated_relays
-          i0: sensor.battery_charger_current
-          i1: sensor.inverter_input_current
-          il: sensor.inverter_output_current
-          dc: sensor.battery_charger_dc_current
-          sa: sensor.solar_current
-          aa: sensor.alternator_current
-          ba: sensor.battery_current
-          soc: sensor.battery_soc
+          hook_up_limit: number.ac_grid_hook_up_limit
+          simulated_relays: select.ac_grid_simulated_relays
+          charger_current: sensor.battery_charger_current
+          inverter_input_current: sensor.inverter_input_current
+          inverter_output_current: sensor.inverter_output_current
+          charger_output_current: sensor.battery_charger_dc_current
+          solar_current: sensor.solar_current
+          alternator_current: sensor.alternator_current
+          battery_current: sensor.battery_current
+          battery_charge: sensor.battery_soc
 
   - title: Shelly only
     path: shelly-only
@@ -105,14 +105,14 @@ views:
       - type: custom:grid-battery-card
         view: overview
         entities:
-          st: sensor.ac_grid_state
-          why: sensor.ac_grid_reason
+          state: sensor.ac_grid_state
+          reason: sensor.ac_grid_reason
           mode: select.ac_grid_mode
-          L: number.ac_grid_hook_up_limit
-          relays: select.ac_grid_simulated_relays
-          i0: sensor.battery_charger_current
-          i1: sensor.inverter_input_current
-          gw: sensor.grid_power
+          hook_up_limit: number.ac_grid_hook_up_limit
+          simulated_relays: select.ac_grid_simulated_relays
+          charger_current: sensor.battery_charger_current
+          inverter_input_current: sensor.inverter_input_current
+          hook_up_power: sensor.grid_power
 
   - title: Nothing defined
     path: nothing
