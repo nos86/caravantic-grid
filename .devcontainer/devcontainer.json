@@ -4,11 +4,13 @@
   "dockerComposeFile": "compose.yaml",
   "service": "dev",
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
-  // No "forwardPorts": with Docker Compose it made Codespaces answer 502. The port is found and opened when Home Assistant starts
+  // No "forwardPorts": with Docker Compose it made Codespaces answer 502. The port opens when setup.mjs prints its address in the terminal
+  "customizations": { "vscode": { "settings": { "remote.autoForwardPortsSource": "output" } } },
   "portsAttributes": {
     "8123": { "label": "Home Assistant", "onAutoForward": "notify" }
   },
   // Same Playwright version as .github/workflows/test.yml
   "postCreateCommand": "npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium",
-  "postStartCommand": "node .devcontainer/setup.mjs"
+  "postStartCommand": "node .devcontainer/setup.mjs",
+  "postAttachCommand": "node .devcontainer/setup.mjs"
 }

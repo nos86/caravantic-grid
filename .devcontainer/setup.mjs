@@ -44,4 +44,4 @@ if (!(await command({ type: 'lovelace/dashboards/list' })).some(d => d.url_path 
 
 // Made-up position, in the Atlantic. No saved site: alert 1 stays on until a limit is chosen
 await retry('MQTT', () => api('POST', '/api/services/mqtt/publish', { topic: 'caravantic/position', retain: true, payload: JSON.stringify({ ts: new Date().toISOString(), lat: 0.5, lon: 0.5 }) }));
-console.log(`Home Assistant is ready: http://localhost:8123 (in Codespaces, open port 8123 from the Ports tab). User: ${USER}, password: ${PASSWORD}`);
+console.log(`Home Assistant is ready: http://localhost:8123 User: ${USER}, password: ${PASSWORD}`);

@@ -7,9 +7,9 @@ A throw-away Home Assistant with fake devices, to try the card and the helpers o
 - **GitHub Codespaces**: on the repository page, Code > Codespaces > New, on the branch you want to try. This folder must be in that branch.
 - **On your computer**: any [dev container tool](https://containers.dev/supporting), with Docker.
 
-When the terminal says that Home Assistant is ready, open port **8123** from the Ports tab. User `demo`, password `demo`.
+When the terminal says that Home Assistant is ready, choose **Open in Browser** in the message about port 8123, or open it from the Ports tab. User `demo`, password `demo`.
 
-If the page answers **502**, remove port 8123 in the Ports tab and add it again. If it answers **400**, run `node .devcontainer/setup.mjs` again.
+If port 8123 is missing or the page answers **502**, add port 8123 in the Ports tab, removing it first if it is there. If it answers **400**, run `node .devcontainer/setup.mjs` again.
 
 > [!WARNING]
 > The password is public. Keep the port **private**, which is the [default in Codespaces](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace), and put no real data in here.
