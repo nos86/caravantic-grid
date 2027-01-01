@@ -4,9 +4,9 @@
 // Settings and state go through the Shelly virtual components listed in VC. Anything can write them:
 // the Shelly web page or app, RPC calls, Home Assistant. EM_URL comes from config.js.
 
-// read: L N K TOVR site; read and written: mode; written: st th why
+// read: L N K TOVR; read and written: mode; written: st th why
 var VC = { L: "number:200", N: "number:201", K: "number:202", TOVR: "number:203", mode: "enum:200",
-  st: "enum:201", th: "number:204", site: "number:205", why: "text:200", relays: "enum:202" };
+  st: "enum:201", th: "number:204", why: "text:200", relays: "enum:202" };
 var REL = ["NONE", "K0", "K1", "K0+K1"]; // closed simulated relays, dry run only
 var H = {}, seen = {}, quietMode = 0, quietRel = 0;  // handles, last values read or written, pause before reading mode / relays again
 var N_EV = 15, N_MIN = 30, N_SAVE = 8; // on the 2PM each minute row takes about 170 bytes out of 25 KB
@@ -16,7 +16,7 @@ var realPrev = null;               // last state of the real relays
 var em = 0, emAt = -999, emBusy = false;
 var now = 0, last = null, acc = 0; // elapsed seconds, clock
 var xr = [0, 0, 0], thr = 0;       // heat computed from the real currents
-var changed = false, lowered = false, site = false;
+var changed = false, lowered = false;
 var evs = [], evN = 0, mins = [], minN = 0; // ring buffers
 var saved = "", dirty = false, savedAt = -999;
 var M = null;                      // maxima of the current minute
@@ -52,8 +52,6 @@ function setParams(o) {
   if (typeof o.K === "number" && o.K >= 1.05 && o.K <= 1.17) P.K = o.K;
   if (typeof o.TOVR === "number" && o.TOVR >= 15 && o.TOVR <= 480) P.TOVR = o.TOVR;
   if (o.mode === "AUTO" || o.mode === "MANUAL" || o.mode === "OVERRIDE") C.mode = o.mode;
-  if (o.site === true) site = true;
-  return JSON.stringify(P) + " " + C.mode;
 }
 
 function write(k, v) { if (H[k] && seen[k] !== v) { seen[k] = v; H[k].setValue(v); } }
@@ -64,8 +62,7 @@ function readVC() {               // values changed from outside
     v = H[k].getValue();
     if (v === undefined || v === null || v === seen[k]) continue;
     seen[k] = v;
-    if (k === "site") site = true;
-    else if (k === "relays") { o = REL.indexOf(v); if (o >= 0) V = [o % 2 === 1, o > 1]; } // relay tapped on the dashboard
+    if (k === "relays") { o = REL.indexOf(v); if (o >= 0) V = [o % 2 === 1, o > 1]; } // relay tapped on the dashboard
     else { o = {}; o[k] = v; setParams(o); }
   }
 }
@@ -106,8 +103,8 @@ function step(s0, s1) {
   for (i = 0; i < 2; i++) if (real[i] !== realPrev[i]) { V[i] = real[i]; realPrev[i] = real[i]; } // moved by hand, or Shelly protection
   I0 = V[0] ? ir0 : 0; I1 = V[1] ? ir1 : 0;
   thr = thermal(xr, ir0 + ir1);
-  coreStep({ fb: V, I0: I0, I1: I1, IL: em, ilOk: now - emAt < 30, k1err: err, changed: changed, lowered: lowered, site: site, cfgOk: true });
-  changed = false; lowered = false; site = false;
+  coreStep({ fb: V, I0: I0, I1: I1, IL: em, ilOk: now - emAt < 30, k1err: err, changed: changed, lowered: lowered });
+  changed = false; lowered = false;
   if (C.st !== st) logEvent(st, C.st, C.why, I0, I1);
   // the simulated relay obeys the command; in MAN the Core gives none
   if (C.st !== "MAN") {

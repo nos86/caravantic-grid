@@ -21,7 +21,7 @@ In `config.js` write the address of the EM Mini (or `null` if you have none) and
 
 ## 2. Virtual components
 
-Virtual components are values stored in the Shelly. The script uses them to receive settings and show its state. A device can have at most 10 ([Shelly](https://shelly-api-docs.shelly.cloud/gen2/DynamicComponents/Virtual/)) and the dry run uses them all, so the 2PM must not contain others.
+Virtual components are values stored in the Shelly. The script uses them to receive settings and show its state. A device can have at most 10 ([Shelly](https://shelly-api-docs.shelly.cloud/gen2/DynamicComponents/Virtual/)) and the dry run uses 9, so the 2PM may contain one other at most.
 
 | Component | Meaning | Written by |
 |---|---|---|
@@ -30,7 +30,6 @@ Virtual components are values stored in the Shelly. The script uses them to rece
 | `number:202` | K, breaker margin | you |
 | `number:203` | T_OVR, override duration | you |
 | `number:204` | th, estimated breaker heat | script |
-| `number:205` | hook-up counter: when it changes, `th` is reset | you |
 | `enum:200` | mode: AUTO, OVERRIDE, MANUAL | you and the script |
 | `enum:201` | state: START, FULL, NOCH, ISL, MAN | script |
 | `enum:202` | closed simulated relays, dry run only | you and the script |
@@ -59,7 +58,7 @@ To check: `http://<2PM address>/script/<id>/log` must start with `# DRY RUN, no 
 
 | To | Do this |
 |---|---|
-| Arrive at a hook-up | set L to the rating written on the post's breaker, and add 1 to the hook-up counter |
+| Arrive at a hook-up | set L to the rating written on the post's breaker |
 | Pause the automation | mode = MANUAL |
 | Resume it | mode = AUTO |
 | See the last 15 changes | `/script/<id>/log` |

@@ -6,7 +6,7 @@ Base=st.Th;hook={}
 class Th(Base):
     def __init__(s,c,fast,x=.78):
         super().__init__(c,fast,x)
-        if fast: hook["boot"]=1; s.x=[.5]*3
+        if fast: hook["boot"]=1
     def step(s,I):
         if s.f: hook["f"](I)
         return super().step(I)

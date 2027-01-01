@@ -26,7 +26,6 @@ views:
         entities:
           - input_boolean.fake_script
           - input_select.fake_speed
-          - input_number.fake_counter
           - input_boolean.fake_k0
           - input_boolean.fake_k1
       - type: entities

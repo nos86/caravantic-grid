@@ -13,7 +13,7 @@ const load=s=>{const q=D[Math.floor(s/60)];if(!q)return .52;const [a,b,m]=q;retu
 function run(L,plain){const c=core();c.P.L=L;c.coreInit("AUTO");let fb=[true,true],n=0,min=0;
  for(let s=0;s<30*3600;s++){const IL=load(s),I0=fb[0]?ICH:0,I1=fb[1]?IL:0,p=c.C.st;
   if(plain){const v=I0+I1>L?(fb[0]&&I1<=L?.9:1):0;c.thermal=()=>v}
-  c.coreStep({fb,I0,I1,IL,ilOk:true,k1err:false,cfgOk:true});if(c.C.st==="ISL"){min++;if(p!=="ISL")n++}fb=[...c.C.cmd]}
+  c.coreStep({fb,I0,I1,IL,ilOk:true,k1err:false});if(c.C.st==="ISL"){min++;if(p!=="ISL")n++}fb=[...c.C.cmd]}
  return [n,Math.round(min/60)]}
 console.log("L,switches threshold,minutes on battery threshold,switches model,minutes on battery model");
 for(const L of [4,6,10])console.log([L,...run(L,true),...run(L,false)].join());

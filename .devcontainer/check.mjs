@@ -28,14 +28,15 @@ for (const [id, helper] of Object.entries(VC)) {
 console.log('ok  the fake devices have the limits and options of components.json');
 
 const card = vm.runInNewContext(read('integrations/home-assistant/card/grid-battery-card.js')
-  + ';({ STEPPERS, DEFAULT_SETTINGS, SIMULATED_RELAYS })', { HTMLElement: class {}, customElements: { get() {}, define() {} }, window: {} });
+  + ';({ STEPPERS, DEFAULT_SETTINGS, SIMULATED_RELAYS, ISLAND_CAUSES })', { HTMLElement: class {}, customElements: { get() {}, define() {} }, window: {} });
 for (const [key, id] of [['return_delay', 'number:201'], ['override_duration', 'number:203']]) {
   for (const k of ['min', 'max']) assert.equal(card.STEPPERS[key][k], components[id][k], `${key} in the card: ${k}`);
 }
 const initial = id => components[id].default_value;
 assert.deepEqual({ ...card.DEFAULT_SETTINGS }, { breaker_margin: initial('number:202'), return_delay: initial('number:201'), override_duration: initial('number:203') }, '"Restore defaults" in the card');
 assert.deepEqual([...card.SIMULATED_RELAYS], components['enum:202'].options, 'simulated relays in the card');
-console.log('ok  the card has the same limits, defaults and options');
+for (const reason of Object.keys(card.ISLAND_CAUSES)) assert(read('shelly/src/core.js').includes(`"${reason}"`), `reason in the card, not in core.js: ${reason}`);
+console.log('ok  the card has the same limits, defaults, options and reasons');
 
 // The whole cycle, as in the README: a call to the Shelly that the simulator does not know stops here
 const now = Object.fromEntries(Object.entries(VC).map(([id, helper]) => [helper, initial(id)]));

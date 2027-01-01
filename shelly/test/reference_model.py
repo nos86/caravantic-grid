@@ -13,12 +13,12 @@ class Th:
 Measured=Th  # heat counted from zero at startup: only what was really measured
 class Sim:
     """V: set of enabled options ("low": rules of the Core when the limit is lowered). World: load(t)->A, ev{t:[(action,value)]}"""
-    def __init__(s,L=6.,K=1.13,N=15,TO=120,V=(),mcb=1.13,Icharge=1.42,sh=10.):
-        s.L=L;s.K=K;s.N=N;s.TO=TO;s.V=set(V);s.mcb=mcb;s.Ic=Icharge;s.sh=sh
+    def __init__(s,L=6.,K=1.05,N=15,TO=120,V=(),mcb=1.13,Icharge=1.42,sh=10.,start=.5):
+        s.L=L;s.K=K;s.N=N;s.TO=TO;s.V=set(V);s.mcb=mcb;s.Ic=Icharge;s.sh=sh;s.start=start  # start: heat assumed at startup
         s.fb=[True,True];s.saved="AUTO";s.power=True;s.emok=True;s.boot()
-        s.br=Th(mcb*L,False);s.log=[];s.c=dict(K0=0,K1=0,trip=0,ovr=0);s.t=0;s.tisl=0;s.imax=0;s.off_until=None;s.err=False;s.em_age=0;s.wh=0;s.new=False
+        s.br=Th(mcb*L,False);s.log=[];s.t=0;s.off_until=None;s.err=False;s.em_age=0;s.new=False
     def boot(s):
-        s.st="START";s.cmd=list(s.fb);s.mode=s.saved;s.im=Th(s.K*s.L,True);s.my=Measured(s.K*s.L,True,0.);s.low=False;s.d={};s.err=False
+        s.st="START";s.cmd=list(s.fb);s.mode=s.saved;s.im=Th(s.K*s.L,True,s.start);s.my=Measured(s.K*s.L,True,0.);s.low=False;s.d={};s.err=False
     def dur(s,n,c): s.d[n]=s.d.get(n,0)+1 if c else 0;return s.d[n]
     def go(s,x):
         s.log.append((s.t,s.st,x));s.st=x
@@ -42,22 +42,19 @@ class Sim:
             elif a=="K1" and s.power: s.fb[1]=v
             elif a=="mode" and s.power: s.setmode(v)
             elif a=="em": s.emok=v
-            elif a=="L": s.L=v;s.im.c=s.K*v;s.br.c=s.mcb*v;s.new=True
-            elif a in("cfg","site"):  # new setting: new L (the real breaker does not change) / new site
+            elif a in("L","cfg"):  # new L: with another breaker / with the same breaker
+                if a=="L": s.br.c=s.mcb*v
                 old=s.im.c;s.L=v;s.im.c=s.K*v;s.new=True
                 s.my.c=s.im.c
-                if a=="site": s.im.x=[0.]*3;s.my.x=[0.]*3
-                elif "resc" in s.V:
+                if "resc" in s.V:
                     for h in(s.im,s.my): h.x=[q*(old/h.c)**2 for q in h.x]
                     if "low" in s.V and s.im.c<old:  # the startup guess is made again for the new limit
                         s.low=True;s.im.x=[max(m,min(q,.5)) for q,m in zip(s.im.x,s.my.x)]
         if s.off_until and s.t>=s.off_until: s.off_until=None;s.power=True;s.boot()
         I0=s.Ic if s.power and s.fb[0] else 0; I1=IL if s.power and s.fb[1] else 0; tot=I0+I1
-        s.imax=max(s.imax,tot)
-        if s.power and s.fb[1] and I1>s.sh: s.fb[1]=False;s.err=True;s.c["K1"]+=1
-        s.wh+=((195 if I0 else 0)-((20+IL*255) if not I1 and IL else 0))/3600
+        if s.power and s.fb[1] and I1>s.sh: s.fb[1]=False;s.err=True
         if s.br.step(tot)>=1 or tot>5*s.L:
-            s.c["trip"]+=1;s.log.append((s.t,s.st+":"+s.mode,"BREAKER TRIP"));s.power=False;s.off_until=s.t+900;s.br.x=[.3]*3;return
+            s.log.append((s.t,s.st+":"+s.mode,"BREAKER TRIP"));s.power=False;s.off_until=s.t+900;s.br.x=[.3]*3;return
         if not s.power: return
         s.em_age=0 if s.emok else s.em_age+1; ok=s.em_age<30
         s.my.step(tot);low=s.low;s.low=False
@@ -69,20 +66,20 @@ class Sim:
         elif st=="MAN":
             s.cmd=list(s.fb); o=s.dur("o",s.mode=="OVERRIDE")
             if s.mode=="AUTO": s.go("AUTO")
-            elif o>=60*s.TO or("ovr_th" in V and s.mode=="OVERRIDE" and th>=1 and s.fb[1]): s.setmode("AUTO");s.go("AUTO")
+            elif o>=60*s.TO: s.setmode("AUTO");s.go("AUTO")
         else:
             mis=s.dur("m",s.fb!=s.cmd)
             if s.mode!="AUTO": s.go("MAN")
-            elif mis>=2: s.c["ovr"]+=1;s.setmode("OVERRIDE");s.go("MAN")
+            elif mis>=2: s.setmode("OVERRIDE");s.go("MAN")
             elif s.new and "cfg" in V and not(low and st=="ISL"): s.new=False;s.err=False;s.go("FULL" if s.fb[0] else "NOCH")
             elif st in("FULL","NOCH"):
-                r=s.dur("r",I1+1.45<=Lr and(th<.7 if "res" in V else True))
+                r=s.dur("r",I1+1.45<=Lr)
                 if th>=1 or("k1err" in V and s.err and not s.fb[1]): s.go("ISL")
                 elif st=="FULL" and th>=.8: s.go("NOCH")
                 elif st=="NOCH" and r>=60: s.go("FULL")
             elif st=="ISL":
                 if low: s.d["g"]=s.d["g2"]=0  # limit lowered on battery: stay there, the count restarts
-                s.tisl+=1; i=s.dur("isl",True); g=s.dur("g",ok and IL<=Lr)
+                i=s.dur("isl",True); g=s.dur("g",ok and IL<=Lr)
                 g2=s.dur("g2",(not ok or IL<=Lr) if "em" in V else not ok)
                 if i==3: s.cmd[0]=True
                 if g>=60*s.N or g2>=3600: s.go("FULL" if s.fb[0] else "NOCH")
@@ -92,7 +89,6 @@ class Sim:
             for k in(0,1):
                 if p is None or s.cmd[k]!=p[k] or s.st!=st:
                     if s.fb[k]!=s.cmd[k]:
-                        if s.fb[k]: s.c["K%d"%k]+=1
                         s.fb[k]=s.cmd[k]
                         if k==1: s.err=False
         s.prev=list(s.cmd)
@@ -118,16 +114,3 @@ def scen(seed,T_=12*3600):
         elif q=="L": add(t,"L",r.choice([4.,6.,10.]))
     return x,ev,dict(L=L,K=K)
 def r_on(k): return 36
-def one(a):
-    seed,V,mcb=a[:3];x,ev,k=scen(seed); KF=None
-    if len(a)>3: k['K']=a[3]
-    s=Sim(V=V,mcb=mcb,**k);low=0;stuck=0;bad=0;ovr=0;ovmax=0;mm=0;k0h=[]
-    for t,IL in enumerate(x):
-        c0=s.c["K0"];s.step(IL,ev.get(t,()))
-        if s.c["K0"]>c0:k0h.append(t)
-        Lr=s.L-max(.2,.05*s.L) if "lr" not in s.V else .7**.5*s.K*s.L
-        low=low+1 if s.power and s.st=="ISL" and IL<=Lr else 0;stuck=max(stuck,low)
-        ovr=ovr+1 if s.power and s.st=="MAN" and s.mode=="OVERRIDE" else 0;ovmax=max(ovmax,ovr)
-        mm=mm+1 if s.power and s.st in("FULL","NOCH","ISL") and s.fb!=s.cmd else 0;bad=max(bad,mm)
-    ch=max([sum(1 for q in k0h if z<=q<z+3600) for z in k0h] or [0])
-    return seed,[(b) for a_,b,c in s.log if c=="BREAKER TRIP"],stuck//60,ovmax//60,bad,ch,s.c["K0"],s.c["K1"],s.c["ovr"],round(s.wh)
