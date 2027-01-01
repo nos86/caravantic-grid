@@ -7,7 +7,6 @@ homeassistant:
   unit_system: metric
   time_zone: UTC
   packages:
-    grid_battery: !include repo/package/grid_battery.yaml   # the real one, under test
     fake_devices: !include fake_devices.yaml
 
 frontend:

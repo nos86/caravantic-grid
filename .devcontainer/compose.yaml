@@ -18,12 +18,6 @@ services:
       - ../integrations/home-assistant:/config/repo:ro
       - ../integrations/home-assistant/card:/config/www/card:ro
 
-  mqtt:
-    image: eclipse-mosquitto:2
-    network_mode: host
-    restart: unless-stopped
-    command: mosquitto   # without a configuration file it only listens on localhost
-
   # The script of shelly/ on a simulated Shelly
   shelly:
     image: mcr.microsoft.com/devcontainers/javascript-node:22

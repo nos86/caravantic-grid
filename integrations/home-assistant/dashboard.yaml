@@ -15,7 +15,6 @@ views:
           reason: sensor.ac_grid_reason
           mode: select.ac_grid_mode
           hook_up_limit: number.ac_grid_hook_up_limit
-          limit_helper: number.grid_limit
           return_delay: number.ac_grid_return_delay
           breaker_margin: number.ac_grid_breaker_margin
           override_duration: number.ac_grid_override_duration
@@ -41,17 +40,6 @@ views:
           battery_power: sensor.battery_power
           battery_voltage: sensor.battery_voltage
           battery_charge: sensor.battery_soc
-          current_position: sensor.grid_last_position
-          saved_positions: sensor.grid_memory
-          alert_new_hook_up: binary_sensor.grid_alert_1_new_hook_up
-          alert_manual_mode: binary_sensor.grid_alert_2_manual_mode
-          alert_limit_exceeded: binary_sensor.grid_alert_3_limit_exceeded
-          alert_override: binary_sensor.grid_alert_4_override
-          alert_breaker_tripped: binary_sensor.grid_alert_5_breaker_tripped
-          alert_battery_low: binary_sensor.grid_alert_6_battery_low
-          alert_high_load: binary_sensor.grid_alert_7_high_load_on_battery
-          alert_shelly_protection: binary_sensor.grid_alert_8_shelly_protection
-          alert_protection_inactive: binary_sensor.grid_alert_9_protection_inactive
   - title: Technical
     path: technical
     icon: mdi:tune

@@ -33,7 +33,7 @@ Because a 6 A breaker does not trip at 6 A. It trips on **heat**, which takes ti
 |---|---|---|
 | [`shelly/`](shelly/) | **The project**: logic, dry run, configuration, tests | always |
 | [`docs/`](docs/) | Hardware, thermal model, logic, installation, results | always |
-| [`integrations/home-assistant/`](integrations/home-assistant/) | Dashboard, alerts, detection of a new hook-up | optional |
+| [`integrations/home-assistant/`](integrations/home-assistant/) | Dashboard | optional |
 
 `shelly/` never depends on `integrations/`. Integrations only read and write the Shelly's [virtual components](docs/installation.md#2-virtual-components).
 
@@ -60,8 +60,8 @@ An optional card shows the power flow and changes the settings. From the first r
 |---|---|---|
 | Automation (simulated in v1) | yes | yes, identical |
 | Change the limit and settings, pause and resume | from the Shelly web page or by RPC | also from the dashboard |
-| Notice that you moved to another hook-up | **no**: the previous limit stays until you change it | yes, with a GPS tracker: resets to 10 A and asks for the limit |
-| Alerts (battery low, breaker tripped, protection inactive...) | **no**: only the current state and its reason | nine alerts on the dashboard |
+| Notice that you moved to another hook-up | **no**: the previous limit stays until you change it | **no**, the same |
+| Alerts (battery low, breaker tripped, protection inactive...) | **no**: only the current state and its reason | **no**: the same, on the dashboard |
 | History | dry run only: last 15 changes and 30 minutes | yes |
 
 The Shelly is powered by the hook-up. When the post has no power the Shelly is off, and nothing in the "Shelly only" column is available.
