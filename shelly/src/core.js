@@ -50,7 +50,7 @@ function go(st, why, fb) {
 }
 function online(why, fb) { go(fb[0] ? "FULL" : "NOCH", why, fb); }
 function auto(why, fb) {
-  C.mode = "AUTO"; C.m = 0;
+  C.mode = "AUTO";
   C.cmd = [fb[0], fb[1]];
   if (fb[1]) online(why, fb); else go("ISL", why, fb);
 }

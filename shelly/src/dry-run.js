@@ -52,8 +52,6 @@ function setParams(o) {
   if (typeof o.K === "number" && o.K >= 1.05 && o.K <= 1.17) P.K = o.K;
   if (typeof o.TOVR === "number" && o.TOVR >= 15 && o.TOVR <= 480) P.TOVR = o.TOVR;
   if (o.mode === "AUTO" || o.mode === "MANUAL" || o.mode === "OVERRIDE") C.mode = o.mode;
-  if (o.site === true) site = true;
-  return JSON.stringify(P) + " " + C.mode;
 }
 
 function write(k, v) { if (H[k] && seen[k] !== v) { seen[k] = v; H[k].setValue(v); } }
