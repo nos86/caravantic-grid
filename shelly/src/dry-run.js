@@ -106,7 +106,7 @@ function step(s0, s1) {
   for (i = 0; i < 2; i++) if (real[i] !== realPrev[i]) { V[i] = real[i]; realPrev[i] = real[i]; } // moved by hand, or Shelly protection
   I0 = V[0] ? ir0 : 0; I1 = V[1] ? ir1 : 0;
   thr = thermal(xr, ir0 + ir1);
-  coreStep({ fb: V, I0: I0, I1: I1, IL: em, ilOk: now - emAt < 30, k1err: err, changed: changed, lowered: lowered, site: site, cfgOk: true });
+  coreStep({ fb: V, I0: I0, I1: I1, IL: em, ilOk: now - emAt < 30, k1err: err, changed: changed, lowered: lowered, site: site });
   changed = false; lowered = false; site = false;
   if (C.st !== st) logEvent(st, C.st, C.why, I0, I1);
   // the simulated relay obeys the command; in MAN the Core gives none
