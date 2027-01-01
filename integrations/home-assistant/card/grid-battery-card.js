@@ -1502,7 +1502,6 @@ class CardView {
 
     this.$('overview').hidden = this.technical;
     this.$('technical').hidden = !this.technical;
-    this.$('dry-run').hidden = config.dry_run === false;
     this.drawDiagram();
     this.hideWhatIsNotInstalled();
     this.connectControls();
