@@ -3,13 +3,11 @@ services:
   dev:
     image: mcr.microsoft.com/devcontainers/javascript-node:22
     command: sleep infinity
-    # Codespaces opens the ports of devcontainer.json from outside this container: without this, 8123 answers 502
-    ports:
-      - 127.0.0.1:8123:8123
+    # Do not publish 8123 here: Codespaces already listens on it, and the container would not start
     volumes:
       - ../..:/workspaces:cached
 
-  # These share the network of "dev", so everything is on localhost and only port 8123 is forwarded
+  # These share the network of "dev", so everything is on localhost and only port 8123 is opened from outside
   homeassistant:
     image: ghcr.io/home-assistant/home-assistant:2026.12.4
     network_mode: service:dev
