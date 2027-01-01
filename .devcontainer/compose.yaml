@@ -3,6 +3,9 @@ services:
   dev:
     image: mcr.microsoft.com/devcontainers/javascript-node:22
     command: sleep infinity
+    # Codespaces opens the ports of devcontainer.json from outside this container: without this, 8123 answers 502
+    ports:
+      - 127.0.0.1:8123:8123
     volumes:
       - ../..:/workspaces:cached
 

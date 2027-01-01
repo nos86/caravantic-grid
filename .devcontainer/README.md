@@ -9,6 +9,8 @@ A throw-away Home Assistant with fake devices, to try the card and the helpers o
 
 When the terminal says that Home Assistant is ready, open port **8123** from the Ports tab. User `demo`, password `demo`.
 
+If the page answers **502**, remove port 8123 in the Ports tab and add it again. If it answers **400**, run `node .devcontainer/setup.mjs` again.
+
 > [!WARNING]
 > The password is public. Keep the port **private**, which is the [default in Codespaces](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace), and put no real data in here.
 
