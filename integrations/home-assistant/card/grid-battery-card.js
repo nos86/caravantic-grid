@@ -2021,7 +2021,8 @@ class CardView {
       service_data: { device_id: device, key: SCRIPT_KEY },
       return_response: true,
     });
-    const { version, missing } = response.value;
+    // Stored as text: Home Assistant already decodes it, but do not depend on that
+    const { version, missing } = typeof response.value === 'string' ? JSON.parse(response.value) : response.value;
     return { version: typeof version === 'string' ? version : null, missing: [].concat(missing || []).map(String) };
   }
 

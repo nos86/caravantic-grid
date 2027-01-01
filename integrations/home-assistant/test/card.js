@@ -120,6 +120,7 @@ await run('r_form','overview',1100,false,null,form);
 // Version and configuration of the script, read from the Shelly KVS
 const K=(version,missing=[])=>({kvs:{version,missing}});
 await run('k_same','overview',1100,false,null,only(),K('0.1.0'));
+await run('k_text','overview',1100,false,null,only(),{kvs:JSON.stringify({version:'0.1.0',missing:[]})});
 await run('k_newer','overview',1100,false,null,only(),K('0.10.0'));
 await run('k_older','overview',1100,false,null,only('old'),K('0.0.9'));
 await run('k_dev','overview',1100,false,null,only(),K('dev'));

@@ -104,7 +104,7 @@ function readInstallation() {
       if (v !== "none") EM_URL = "http://" + v + "/rpc/EM1.GetStatus?id=0";
     } else missing.push("caravantic-em-mini");
     kvsGet("caravantic-charger-amps", function (a) {
-      a = Number(a);
+      a = typeof a === "number" || typeof a === "string" ? Number(a) : 0;
       if (a > 0 && a <= 10) I_CHG = a; else missing.push("caravantic-charger-amps");
       if (missing.length) print("[dry-run] missing in the KVS: " + missing.join(" "));
       var s = JSON.stringify({ version: VERSION, missing: missing });
