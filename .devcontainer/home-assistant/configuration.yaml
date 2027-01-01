@@ -1,0 +1,36 @@
+# Test Home Assistant. Fake data only.
+homeassistant:
+  name: Caravantic test bench
+  latitude: 0.5
+  longitude: 0.5
+  elevation: 0
+  unit_system: metric
+  time_zone: UTC
+  packages:
+    grid_battery: !include repo/package/grid_battery.yaml   # the real one, under test
+    fake_devices: !include fake_devices.yaml
+
+frontend:
+config:
+history:
+logbook:
+system_health:
+
+# HTTP settings are not read from YAML any more: ../setup.mjs writes them
+
+lovelace:
+  resource_mode: yaml
+  resources:
+    - url: /local/load-card.js
+      type: module
+  dashboards:
+    test-cases:
+      mode: yaml
+      title: Test cases
+      icon: mdi:test-tube
+      filename: cases.yaml
+    repo-example:
+      mode: yaml
+      title: Example dashboard
+      icon: mdi:transmission-tower
+      filename: repo/dashboard.yaml

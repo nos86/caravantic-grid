@@ -1,0 +1,8 @@
+# Home Assistant writes its data here: only the files of the test bench are in git
+*
+!.gitignore
+!configuration.yaml
+!fake_devices.yaml
+!cases.yaml
+!www/
+!www/load-card.js

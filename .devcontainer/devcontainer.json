@@ -1,0 +1,14 @@
+// Test environment for GitHub Codespaces or any dev container tool. See README.md in this folder.
+{
+  "name": "Caravantic Grid test bench",
+  "dockerComposeFile": "compose.yaml",
+  "service": "dev",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "forwardPorts": [8123],
+  "portsAttributes": {
+    "8123": { "label": "Home Assistant", "onAutoForward": "notify" }
+  },
+  // Same Playwright version as .github/workflows/test.yml
+  "postCreateCommand": "npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium",
+  "postStartCommand": "node .devcontainer/setup.mjs"
+}

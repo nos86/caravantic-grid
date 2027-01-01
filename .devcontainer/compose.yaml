@@ -1,0 +1,23 @@
+name: caravantic-test
+services:
+  dev:
+    image: mcr.microsoft.com/devcontainers/javascript-node:22
+    command: sleep infinity
+    volumes:
+      - ../..:/workspaces:cached
+
+  # Both share the network of "dev", so everything is on localhost and only port 8123 is forwarded
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.4
+    network_mode: service:dev
+    restart: unless-stopped
+    volumes:
+      - ./home-assistant:/config
+      - ../integrations/home-assistant:/config/repo:ro
+      - ../integrations/home-assistant/card:/config/www/card:ro
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    network_mode: service:dev
+    restart: unless-stopped
+    command: mosquitto -c /mosquitto-no-auth.conf
