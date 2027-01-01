@@ -9,7 +9,7 @@ const js=fs.readFileSync(path.join(__dirname,'../card/grid-battery-card.js'),'ut
 const queue=[],run=(...a)=>{queue.push(a)};   // all the cases first, then a few pages at a time
 const show=async(n,view,w,dark,ch,act,cfg={})=>{base();ch&&ch();const now=structuredClone(st),p=await b.newPage({viewport:{width:w,height:900}});const er=[];p.on('pageerror',e=>er.push(e.message));p.on('console',m=>m.type()!='log'&&!(cfg.heat==='error'&&/no history/.test(m.text()))&&er.push(m.text()));
 await p.setContent('<body style="margin:0"></body>');await p.addScriptTag({content:js});
-await p.evaluate(([st,view,dark,cfg])=>{window.calls=[];const c=document.createElement('grid-battery-card');c.setConfig({view,entities:{...(cfg.only?{}:USUAL_ENTITIES),...cfg.entities}});const z=Date.now()/1000;c.hass={states:st,themes:{darkMode:dark},callService:async(...a)=>{calls.push(a)},callWS:async q=>{(window.asked??=[]).push(q);if(cfg.heat==='error')throw Error('no history');const back=(Date.now()-Date.parse(q.start_time))/36e5;return{'sensor.ac_grid_breaker_heat':cfg.heat?cfg.heat.filter(e=>e.h<back).map(e=>({s:e.s,lu:z-e.h*3600})):[{s:'0.3',lu:z-7000},{s:'0.7',lu:z-3000},{s:'0.4',lu:z-1000}]}}};document.body.append(c);window.c=c},[now,view,dark,cfg]);
+await p.evaluate(([st,view,dark,cfg])=>{window.calls=[];const c=document.createElement('grid-battery-card');c.setConfig({view,entities:{...(cfg.only?{}:USUAL_ENTITIES),...cfg.entities}});const z=Date.now()/1000;c.hass={states:st,themes:{darkMode:dark},callService:async(...a)=>{calls.push(a)},callWS:async q=>{(window.asked??=[]).push(q);if(cfg.heat==='error')throw Error('no history');const ago=t=>(Date.now()-Date.parse(t))/36e5,back=ago(q.start_time),end=ago(q.end_time);return{'sensor.ac_grid_breaker_heat':cfg.heat?cfg.heat.filter(e=>e.h<back&&e.h>=end).map(e=>({s:e.s,lu:z-e.h*3600})):[{s:'0.3',lu:z-7000},{s:'0.7',lu:z-3000},{s:'0.4',lu:z-1000}]}}};document.body.append(c);window.c=c},[now,view,dark,cfg]);
 await p.waitForTimeout(900);if(act)act.check(await p.evaluate(act));await p.screenshot({path:path.join(OUT,n+'.png'),fullPage:true});assert.deepEqual(er,[],n);console.log('ok ',n);await p.close()};
 const off=()=>{for(const k in st)if(/ac_grid|battery_charger|inverter_input|grid_power/.test(k))st[k].state='unavailable'};
 const clic=()=>{const R=c.shadowRoot,q=x=>R.querySelector(x).dispatchEvent(new MouseEvent('click',{bubbles:true}));q('#relay-sockets');q('#relay-charger');q('#relay-sockets .tap-area');q('[data-mode=MANUAL]');q('#limit-buttons [data-limit="4"]');q('#margin-buttons [data-margin="1.05"]');q('#delay-plus');q('#restore-defaults');return calls};
@@ -69,6 +69,8 @@ await run('y_trip','overview',1100,false,gone2(125),only('trip'),H([.5,.5],[.04,
 await run('y_trip0','overview',1100,false,gone2(100),only(),H([.04,.85],[.03,'unavailable']));
 await run('y_cool','overview',1100,false,gone2(125),only(),H([.5,.9],[.04,.75],[.034,'unavailable']));
 await run('y_old','overview',1100,false,gone2(125),only('trip'),H([30,.9],[29,'unavailable']));
+// A value recorded after the Shelly went offline does not count
+await run('y_after','overview',1100,false,gone2(125),only(),H([.04,.5],[.034,'unavailable'],[.01,.95]));
 await run('y_nohist','overview',1100,false,gone2(125),only('unr'),H());
 await run('y_error','overview',1100,false,gone2(125),only('unr'),{heat:'error'});
 await run('y_noheat','overview',1100,false,gone2(125),only(),{...H(),entities:no('breaker_heat')});

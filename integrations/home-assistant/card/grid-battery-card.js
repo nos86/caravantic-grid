@@ -2050,6 +2050,7 @@ class CardView {
       const history = await this.host._hass.callWS({
         type: 'history/history_during_period',
         start_time: new Date(Date.parse(offlineSince) - period).toISOString(),
+        end_time: new Date(offlineSince).toISOString(),
         entity_ids: [id],
         minimal_response: true,
         no_attributes: true,
