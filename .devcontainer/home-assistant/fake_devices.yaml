@@ -1,0 +1,343 @@
+# Fake devices, with the names used by integrations/home-assistant. The values come from the "Test cases" dashboard.
+# "readings" makes a group of entities unknown or unavailable. The Shelly logic runs in ../simulator.mjs, which reads and writes these helpers.
+# Every restart goes back to the initial values.
+
+input_select:
+  fake_state:
+    name: Shelly state
+    options: [START, FULL, NOCH, ISL, MAN]
+    initial: FULL
+  fake_mode:
+    name: Mode
+    options: [AUTO, OVERRIDE, MANUAL]
+    initial: AUTO
+  fake_relays:
+    name: Simulated relays
+    options: [NONE, K0, K1, K0+K1]
+    initial: K0+K1
+  fake_shelly_readings:
+    name: Shelly readings
+    options: [normal, unknown, unavailable]
+    initial: normal
+  fake_battery_readings:
+    name: Battery and inverter readings
+    options: [normal, unknown, unavailable]
+    initial: normal
+  fake_solar_readings:
+    name: Solar readings
+    options: [normal, unknown, unavailable]
+    initial: normal
+  fake_alternator_readings:
+    name: Alternator readings
+    options: [normal, unknown, unavailable]
+    initial: normal
+  fake_speed:
+    name: Simulation speed
+    options: [1x, 10x, 60x]
+    initial: 1x
+
+input_text:
+  fake_reason:
+    name: Reason for the state
+    initial: startup
+
+input_number:
+  fake_heat:
+    name: Breaker heat
+    min: 0
+    max: 3
+    step: 0.05
+    initial: 0.3
+  fake_limit:
+    name: Hook-up limit
+    min: 2
+    max: 10
+    step: 1
+    initial: 6
+    unit_of_measurement: "A"
+  fake_return_delay:
+    name: Return delay
+    min: 11
+    max: 60
+    step: 1
+    initial: 15
+    unit_of_measurement: "min"
+  fake_margin:
+    name: Breaker margin
+    min: 1.05
+    max: 1.17
+    step: 0.01
+    initial: 1.13
+  fake_override_duration:
+    name: Override duration
+    min: 15
+    max: 480
+    step: 15
+    initial: 120
+    unit_of_measurement: "min"
+  fake_counter:
+    name: Hook-ups
+    min: 0
+    max: 99999
+    step: 1
+    initial: 1
+  fake_charger_current:
+    name: Charger
+    min: 0
+    max: 5
+    step: 0.1
+    initial: 1.4
+    unit_of_measurement: "A"
+  fake_sockets_power:
+    name: Sockets
+    min: 0
+    max: 3000
+    step: 10
+    initial: 120
+    unit_of_measurement: "W"
+  fake_solar_current:
+    name: Solar
+    min: 0
+    max: 30
+    step: 0.5
+    initial: 4
+    unit_of_measurement: "A"
+  fake_alternator_current:
+    name: Alternator
+    min: 0
+    max: 50
+    step: 1
+    initial: 0
+    unit_of_measurement: "A"
+  fake_soc:
+    name: Battery
+    min: 0
+    max: 100
+    step: 1
+    initial: 90
+    unit_of_measurement: "%"
+
+input_boolean:
+  fake_script:
+    name: Script running
+    initial: true
+  fake_k0:
+    name: Real relay K0, charger
+    initial: true
+  fake_k1:
+    name: Real relay K1, grid to sockets
+    initial: true
+
+template:
+  - sensor:
+      - name: AC grid state
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_select.fake_state') }}"
+      - name: AC grid reason
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_text.fake_reason') }}"
+      - name: AC grid breaker heat
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_number.fake_heat')|float(0) }}"
+        state_class: measurement
+      - name: Battery charger current
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else (states('input_number.fake_charger_current')|float(0) if is_state('input_boolean.fake_k0', 'on') else 0) }}"
+        unit_of_measurement: A
+        device_class: current
+        state_class: measurement
+      - name: Battery charger power
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else ((states('input_number.fake_charger_current')|float(0) if is_state('input_boolean.fake_k0', 'on') else 0) * 230)|round(0) }}"
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+      - name: Inverter input current
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else ((states('input_number.fake_sockets_power')|float(0) if is_state('input_boolean.fake_k1', 'on') else 0) / 230)|round(2) }}"
+        unit_of_measurement: A
+        device_class: current
+        state_class: measurement
+      - name: Inverter input power
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else (states('input_number.fake_sockets_power')|float(0) if is_state('input_boolean.fake_k1', 'on') else 0) }}"
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+      - name: Grid power
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else ((states('input_number.fake_charger_current')|float(0) if is_state('input_boolean.fake_k0', 'on') else 0) * 230 + (states('input_number.fake_sockets_power')|float(0) if is_state('input_boolean.fake_k1', 'on') else 0))|round(0) }}"
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+      - name: Shelly 2PM temperature
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else 55 }}"
+        unit_of_measurement: °C
+        device_class: temperature
+        state_class: measurement
+      - name: Inverter output current
+        availability: "{{ not is_state('input_select.fake_battery_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_battery_readings', 'unknown') else (states('input_number.fake_sockets_power')|float(0) / 230)|round(2) }}"
+        unit_of_measurement: A
+        device_class: current
+        state_class: measurement
+      - name: Inverter output power
+        availability: "{{ not is_state('input_select.fake_battery_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_battery_readings', 'unknown') else states('input_number.fake_sockets_power')|float(0) }}"
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+      - name: Battery charger DC current
+        availability: "{{ not is_state('input_select.fake_battery_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_battery_readings', 'unknown') else ((states('input_number.fake_charger_current')|float(0) if is_state('input_boolean.fake_k0', 'on') else 0) * 15)|round(1) }}"
+        unit_of_measurement: A
+        device_class: current
+        state_class: measurement
+      - name: Battery current
+        availability: "{{ not is_state('input_select.fake_battery_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_battery_readings', 'unknown') else ((states('input_number.fake_charger_current')|float(0) if is_state('input_boolean.fake_k0', 'on') else 0) * 15 + states('input_number.fake_solar_current')|float(0) + states('input_number.fake_alternator_current')|float(0) - 5 - (0 if is_state('input_boolean.fake_k1', 'on') else states('input_number.fake_sockets_power')|float(0) / 13))|round(1) }}"
+        unit_of_measurement: A
+        device_class: current
+        state_class: measurement
+      - name: Battery power
+        availability: "{{ not is_state('input_select.fake_battery_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_battery_readings', 'unknown') else (((states('input_number.fake_charger_current')|float(0) if is_state('input_boolean.fake_k0', 'on') else 0) * 15 + states('input_number.fake_solar_current')|float(0) + states('input_number.fake_alternator_current')|float(0) - 5 - (0 if is_state('input_boolean.fake_k1', 'on') else states('input_number.fake_sockets_power')|float(0) / 13)) * 13.4)|round(0) }}"
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+      - name: Battery voltage
+        availability: "{{ not is_state('input_select.fake_battery_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_battery_readings', 'unknown') else 13.4 }}"
+        unit_of_measurement: V
+        device_class: voltage
+        state_class: measurement
+      - name: Battery SOC
+        availability: "{{ not is_state('input_select.fake_battery_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_battery_readings', 'unknown') else states('input_number.fake_soc')|float(0) }}"
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+      - name: Solar current
+        availability: "{{ not is_state('input_select.fake_solar_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_solar_readings', 'unknown') else states('input_number.fake_solar_current')|float(0) }}"
+        unit_of_measurement: A
+        device_class: current
+        state_class: measurement
+      - name: Solar power
+        availability: "{{ not is_state('input_select.fake_solar_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_solar_readings', 'unknown') else (states('input_number.fake_solar_current')|float(0) * 13.4)|round(0) }}"
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+      - name: Alternator current
+        availability: "{{ not is_state('input_select.fake_alternator_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_alternator_readings', 'unknown') else states('input_number.fake_alternator_current')|float(0) }}"
+        unit_of_measurement: A
+        device_class: current
+        state_class: measurement
+      - name: Alternator power
+        availability: "{{ not is_state('input_select.fake_alternator_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_alternator_readings', 'unknown') else (states('input_number.fake_alternator_current')|float(0) * 13.4)|round(0) }}"
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+
+  - number:
+      - name: AC grid hook-up limit
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_number.fake_limit')|float(0) }}"
+        min: "{{ state_attr('input_number.fake_limit', 'min') }}"
+        max: "{{ state_attr('input_number.fake_limit', 'max') }}"
+        step: "{{ state_attr('input_number.fake_limit', 'step') }}"
+        set_value:
+          - action: input_number.set_value
+            target: {entity_id: input_number.fake_limit}
+            data: {value: "{{ value }}"}
+      - name: AC grid return delay
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_number.fake_return_delay')|float(0) }}"
+        min: "{{ state_attr('input_number.fake_return_delay', 'min') }}"
+        max: "{{ state_attr('input_number.fake_return_delay', 'max') }}"
+        step: "{{ state_attr('input_number.fake_return_delay', 'step') }}"
+        set_value:
+          - action: input_number.set_value
+            target: {entity_id: input_number.fake_return_delay}
+            data: {value: "{{ value }}"}
+      - name: AC grid breaker margin
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_number.fake_margin')|float(0) }}"
+        min: "{{ state_attr('input_number.fake_margin', 'min') }}"
+        max: "{{ state_attr('input_number.fake_margin', 'max') }}"
+        step: "{{ state_attr('input_number.fake_margin', 'step') }}"
+        set_value:
+          - action: input_number.set_value
+            target: {entity_id: input_number.fake_margin}
+            data: {value: "{{ value }}"}
+      - name: AC grid override duration
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_number.fake_override_duration')|float(0) }}"
+        min: "{{ state_attr('input_number.fake_override_duration', 'min') }}"
+        max: "{{ state_attr('input_number.fake_override_duration', 'max') }}"
+        step: "{{ state_attr('input_number.fake_override_duration', 'step') }}"
+        set_value:
+          - action: input_number.set_value
+            target: {entity_id: input_number.fake_override_duration}
+            data: {value: "{{ value }}"}
+      - name: AC grid hook-up counter
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_number.fake_counter')|float(0) }}"
+        min: "{{ state_attr('input_number.fake_counter', 'min') }}"
+        max: "{{ state_attr('input_number.fake_counter', 'max') }}"
+        step: "{{ state_attr('input_number.fake_counter', 'step') }}"
+        set_value:
+          - action: input_number.set_value
+            target: {entity_id: input_number.fake_counter}
+            data: {value: "{{ value }}"}
+
+  - select:
+      - name: AC grid mode
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_select.fake_mode') }}"
+        options: "{{ state_attr('input_select.fake_mode', 'options') }}"
+        select_option:
+          - action: input_select.select_option
+            target: {entity_id: input_select.fake_mode}
+            data: {option: "{{ option }}"}
+      - name: AC grid simulated relays
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_select.fake_relays') }}"
+        options: "{{ state_attr('input_select.fake_relays', 'options') }}"
+        select_option:
+          - action: input_select.select_option
+            target: {entity_id: input_select.fake_relays}
+            data: {option: "{{ option }}"}
+
+  - switch:
+      - name: AC grid dry run
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else is_state('input_boolean.fake_script', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target: {entity_id: input_boolean.fake_script}
+        turn_off:
+          - action: input_boolean.turn_off
+            target: {entity_id: input_boolean.fake_script}
+      - name: Battery charger
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else is_state('input_boolean.fake_k0', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target: {entity_id: input_boolean.fake_k0}
+        turn_off:
+          - action: input_boolean.turn_off
+            target: {entity_id: input_boolean.fake_k0}
+      - name: Inverter input
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else is_state('input_boolean.fake_k1', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target: {entity_id: input_boolean.fake_k1}
+        turn_off:
+          - action: input_boolean.turn_off
+            target: {entity_id: input_boolean.fake_k1}

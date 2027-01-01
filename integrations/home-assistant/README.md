@@ -119,3 +119,5 @@ Only alerts 1 and 4 are documented as seen on the original camper.
 ## Testing the card
 
 `node test/card.js` opens it in a browser with fake data, and checks that it raises no errors, reports missing entities and never commands the real relays. It needs [Playwright](https://playwright.dev/).
+
+To try it by hand in a real Home Assistant with fake devices, use the [test bench](../../.devcontainer/README.md), also in GitHub Codespaces.

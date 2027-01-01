@@ -1,0 +1,122 @@
+# Cases of integrations/home-assistant/README.md, "Card entities". The complete card is in "Playground".
+title: Test cases
+views:
+  - title: Controls
+    path: controls
+    icon: mdi:tune-variant
+    cards:
+      - type: entities
+        title: Missing readings
+        entities:
+          - input_select.fake_shelly_readings
+          - input_select.fake_battery_readings
+          - input_select.fake_solar_readings
+          - input_select.fake_alternator_readings
+      - type: entities
+        title: Measurements
+        entities:
+          - input_number.fake_charger_current
+          - input_number.fake_sockets_power
+          - input_number.fake_solar_current
+          - input_number.fake_alternator_current
+          - input_number.fake_soc
+      - type: entities
+        title: Shelly script, simulated
+        show_header_toggle: false
+        entities:
+          - input_boolean.fake_script
+          - input_select.fake_speed
+          - input_number.fake_counter
+          - input_boolean.fake_k0
+          - input_boolean.fake_k1
+      - type: entities
+        title: Result
+        entities:
+          - input_select.fake_state
+          - input_text.fake_reason
+          - input_number.fake_heat
+          - input_select.fake_relays
+
+  - title: No alternator
+    path: no-alternator
+    type: panel
+    cards:
+      - type: custom:grid-battery-card
+        view: overview
+        entities: &no_alternator
+          st: sensor.ac_grid_state
+          th: sensor.ac_grid_breaker_heat
+          why: sensor.ac_grid_reason
+          mode: select.ac_grid_mode
+          L: number.ac_grid_hook_up_limit
+          setL: number.grid_limit
+          relays: select.ac_grid_simulated_relays
+          i0: sensor.battery_charger_current
+          i1: sensor.inverter_input_current
+          w0: sensor.battery_charger_power
+          w1: sensor.inverter_input_power
+          gw: sensor.grid_power
+          il: sensor.inverter_output_current
+          wl: sensor.inverter_output_power
+          dc: sensor.battery_charger_dc_current
+          sa: sensor.solar_current
+          sw: sensor.solar_power
+          ba: sensor.battery_current
+          bw: sensor.battery_power
+          bv: sensor.battery_voltage
+          soc: sensor.battery_soc
+
+  - title: Wrong name
+    path: wrong-name
+    type: panel
+    cards:
+      - type: custom:grid-battery-card
+        view: overview
+        entities:
+          <<: *no_alternator
+          aa: sensor.this_does_not_exist
+          aw: sensor.alternator_power
+
+  - title: Currents only
+    path: currents-only
+    type: panel
+    cards:
+      - type: custom:grid-battery-card
+        view: overview
+        entities:
+          st: sensor.ac_grid_state
+          why: sensor.ac_grid_reason
+          mode: select.ac_grid_mode
+          L: number.ac_grid_hook_up_limit
+          relays: select.ac_grid_simulated_relays
+          i0: sensor.battery_charger_current
+          i1: sensor.inverter_input_current
+          il: sensor.inverter_output_current
+          dc: sensor.battery_charger_dc_current
+          sa: sensor.solar_current
+          aa: sensor.alternator_current
+          ba: sensor.battery_current
+          soc: sensor.battery_soc
+
+  - title: Shelly only
+    path: shelly-only
+    type: panel
+    cards:
+      - type: custom:grid-battery-card
+        view: overview
+        entities:
+          st: sensor.ac_grid_state
+          why: sensor.ac_grid_reason
+          mode: select.ac_grid_mode
+          L: number.ac_grid_hook_up_limit
+          relays: select.ac_grid_simulated_relays
+          i0: sensor.battery_charger_current
+          i1: sensor.inverter_input_current
+          gw: sensor.grid_power
+
+  - title: Nothing defined
+    path: nothing
+    type: panel
+    cards:
+      - type: custom:grid-battery-card
+        view: overview
