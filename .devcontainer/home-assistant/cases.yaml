@@ -20,15 +20,22 @@ views:
           - input_number.fake_solar_current
           - input_number.fake_alternator_current
           - input_number.fake_soc
-          - input_number.fake_heat
       - type: entities
-        title: Shelly
+        title: Shelly script, simulated
+        show_header_toggle: false
         entities:
-          - input_select.fake_state
-          - input_select.fake_reason
           - input_boolean.fake_script
+          - input_select.fake_speed
+          - input_number.fake_counter
           - input_boolean.fake_k0
           - input_boolean.fake_k1
+      - type: entities
+        title: Result
+        entities:
+          - input_select.fake_state
+          - input_text.fake_reason
+          - input_number.fake_heat
+          - input_select.fake_relays
 
   - title: No alternator
     path: no-alternator

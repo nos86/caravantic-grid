@@ -20,7 +20,7 @@ If the page answers **502**, remove port 8123 in the Ports tab and add it again.
 |---|---|
 | Example dashboard | [`dashboard.yaml`](../integrations/home-assistant/dashboard.yaml) as it is in the repository: everything defined |
 | Playground | the same card, but editable: pencil, then the card's own pencil, opens its settings form |
-| Test cases > Controls | values of the fake devices, and **Missing readings**, which makes the Shelly, the battery, the solar or the alternator `unknown` or `unavailable` |
+| Test cases > Controls | loads, sources and settings of the [simulated Shelly](#the-simulated-shelly), and **Missing readings**, which makes the Shelly, the battery, the solar or the alternator `unknown` or `unavailable` |
 | Test cases, other tabs | the card without the alternator, with a wrong name, with the Shelly only, with nothing defined |
 
 Example dashboard and Test cases are files, so they cannot be edited from the browser.
@@ -31,9 +31,19 @@ Example dashboard and Test cases are files, so they cannot be edited from the br
 
 To start from scratch, rebuild the container after `sudo git clean -fdX .devcontainer`.
 
+## The simulated Shelly
+
+[`simulator.mjs`](simulator.mjs) runs the real script of [`shelly/`](../shelly/) with the configuration of `config.example.js`. To see it work, in Test cases > Controls:
+
+1. Set **Simulation speed** to 60x, or the breaker takes minutes to heat up, as in reality. Only the script goes faster: the delays of the alerts and the history stay in real time.
+2. Raise **Sockets** to 1700 W. With a 6 A limit the charger stops, then the sockets switch to battery.
+3. Lower it to 100 W. After the return delay, 15 simulated minutes, the grid comes back.
+
+Turn **Script running** off to choose the values under **Result** by hand. Turning it on again restarts the script, with the files as they are now: do this after changing `shelly/src/`. Setting **Shelly readings** to `unavailable` is like cutting the power of the post: the script restarts when they are back.
+
 ## What it does not do
 
-- The Shelly script does not run here: the state is the one you choose in Controls, and it does not react to the load.
+- The Shelly is simulated: only the logic of the script is real, not its memory limits, Wi-Fi or timing. The load does not react to it either: as in the dry run, the real relays never move by themselves.
 - The two automations are not loaded, because there is no fake GPS tracker. The position is fixed.
 - The card is read from the repository. Installing it from the Marketplace is not tested.
 

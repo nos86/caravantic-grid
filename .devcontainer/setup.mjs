@@ -1,60 +1,12 @@
 // Prepares the test Home Assistant: demo user, MQTT connection, a made-up position. Safe to run again.
-const HA = 'http://localhost:8123', CLIENT = HA + '/', USER = 'demo', PASSWORD = 'demo';
-let token;
-const api = async (method, path, body, form) => {
-  const r = await fetch(HA + path, {
-    method,
-    signal: AbortSignal.timeout(10_000),   // while it starts, Home Assistant may accept a connection and never answer
-    headers: {
-      ...(token && { Authorization: 'Bearer ' + token }),
-      ...(body && !form && { 'Content-Type': 'application/json' }),
-    },
-    body: form ? new URLSearchParams(body) : body && JSON.stringify(body),
-  });
-  if (!r.ok) throw new Error(`${method} ${path}: ${r.status} ${await r.text()}`);
-  return r.json();
-};
-
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const retry = async (what, f) => {
-  for (const end = Date.now() + 180_000; ;) {
-    try {
-      return await f();
-    } catch (e) {
-      if (Date.now() > end) throw new Error(what + ': gave up after 3 minutes', { cause: e });
-      await sleep(1000);
-    }
-  }
-};
-// One WebSocket command: some settings have no REST address
-const command = msg => new Promise((ok, fail) => {
-  const ws = new WebSocket(HA.replace('http', 'ws') + '/api/websocket');
-  // Closing a socket that is still connecting raises another error: the handlers go first
-  const end = (f, x) => { clearTimeout(timer); ws.onerror = ws.onmessage = null; f(x); ws.close(); };
-  const timer = setTimeout(() => end(fail, new Error(msg.type + ': no answer')), 10_000);
-  ws.onerror = () => end(fail, new Error(msg.type + ': connection failed'));
-  ws.onmessage = ({ data }) => {
-    const m = JSON.parse(data);
-    if (m.type === 'auth_required') ws.send(JSON.stringify({ type: 'auth', access_token: token }));
-    else if (m.type === 'auth_ok') ws.send(JSON.stringify({ id: 1, ...msg }));
-    else if (m.type === 'result' && m.success) end(ok, m.result);
-    else end(fail, new Error(msg.type + ': ' + data));
-  };
-});
+import { CLIENT, USER, PASSWORD, api, command, login, onboarding, retry } from './ha.mjs';
 
 console.log('Waiting for Home Assistant...');
-// Once everything is done, the next start has no onboarding address any more
-const steps = await retry('Home Assistant start', () => api('GET', '/api/onboarding').catch(e => {
-  if (e.message.includes(': 404 ')) return [];
-  throw e;
-}));
+const steps = await retry('Home Assistant start', onboarding);
 const todo = step => steps.some(s => s.step === step && !s.done);
 
 if (todo('user')) await api('POST', '/api/onboarding/users', { client_id: CLIENT, name: 'Demo', username: USER, password: PASSWORD, language: 'en' });
-const { flow_id } = await api('POST', '/auth/login_flow', { client_id: CLIENT, handler: ['homeassistant', null], redirect_uri: CLIENT });
-const login = await api('POST', '/auth/login_flow/' + flow_id, { client_id: CLIENT, username: USER, password: PASSWORD });
-if (login.type !== 'create_entry') throw new Error('Login as demo failed: was the password changed?');
-token = (await api('POST', '/auth/token', { client_id: CLIENT, grant_type: 'authorization_code', code: login.result }, true)).access_token;
+await login();
 for (const step of ['core_config', 'analytics']) if (todo(step)) await api('POST', '/api/onboarding/' + step);
 if (todo('integration')) await api('POST', '/api/onboarding/integration', { client_id: CLIENT, redirect_uri: CLIENT });
 

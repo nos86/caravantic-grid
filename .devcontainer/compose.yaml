@@ -9,7 +9,7 @@ services:
     volumes:
       - ../..:/workspaces:cached
 
-  # Both share the network of "dev", so everything is on localhost and only port 8123 is forwarded
+  # These share the network of "dev", so everything is on localhost and only port 8123 is forwarded
   homeassistant:
     image: ghcr.io/home-assistant/home-assistant:2026.12.4
     network_mode: service:dev
@@ -24,3 +24,13 @@ services:
     network_mode: service:dev
     restart: unless-stopped
     command: mosquitto -c /mosquitto-no-auth.conf
+
+  # The script of shelly/ on a simulated Shelly
+  shelly:
+    image: mcr.microsoft.com/devcontainers/javascript-node:22
+    network_mode: service:dev
+    restart: unless-stopped
+    init: true
+    command: node /repo/.devcontainer/simulator.mjs
+    volumes:
+      - ..:/repo:ro
