@@ -60,6 +60,7 @@ Edit the card on the dashboard and choose them from the lists, grouped by device
 | defined, but not in Home Assistant | the same, and the card lists it: a wrong name, or an entity still disabled |
 
 - `st`, the state of the Shelly, is the only one that is always needed. Without it the card asks for it, because it cannot say anything about the hook-up.
+- Current or power is enough to see whether a part is active: without the power entity, icons and lines follow the current. The missing number is not estimated.
 - The 12 V loads are calculated, so they need `bw` and `bv`.
 - **Leave out only what you really do not have.** The 12 V loads count a source that is not defined as zero.
 
