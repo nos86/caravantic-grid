@@ -6,7 +6,7 @@ These steps reconstruct what was done on the original camper, where components a
 
 ## 1. Prepare the script
 
-You need `sh`, and `node` and `python3` to run the tests.
+You need `sh` and `node` with `npm`, which downloads the minifier. The tests also need `python3`.
 
 ```sh
 cd shelly

@@ -6,8 +6,8 @@
 | `src/dry-run.js` | Real measurements, **simulated** relays, log. No command to the relays |
 | `config.example.js` | Values of your installation. Copy it to `config.js`, which git ignores |
 | `components.json` | The virtual components to create on the Shelly |
-| `build.sh` | Joins the files into `dist/` and stops if it finds a relay command |
-| `test.sh` | Off-device tests: only `node` and `python3` are needed |
+| `build.sh` | Joins the files into `dist/`, readable and minified, and stops if it finds a relay command |
+| `test.sh` | Off-device tests: only `node` with `npm` and `python3` are needed |
 
 ```sh
 cp config.example.js config.js   # then adapt it

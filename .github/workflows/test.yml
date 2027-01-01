@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: 22
       - run: node .devcontainer/check.mjs
+      - run: node release/test.mjs
   card:
     runs-on: ubuntu-latest
     steps:
@@ -33,3 +34,5 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: node integrations/home-assistant/test/card.js
+      - run: release/build.sh
+      - run: node integrations/home-assistant/test/card.js release/dist/grid-battery-card.js   # the minified one

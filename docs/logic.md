@@ -1,6 +1,6 @@
 # How it decides
 
-This describes v1, that is [`shelly/src/core.js`](../shelly/src/core.js). If the two differ, the code is right. Read [why a thermal model](thermal-model.md) first: `th` is the estimated heat of the breaker on the post.
+This describes [`shelly/src/core.js`](../shelly/src/core.js). If the two differ, the code is right. Read [why a thermal model](thermal-model.md) first: `th` is the estimated heat of the breaker on the post.
 
 ## State machine
 
