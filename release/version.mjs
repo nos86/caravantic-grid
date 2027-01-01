@@ -44,7 +44,8 @@ function main() {
     console.error(`Not a valid title: "${process.argv[3]}"\nExpected "type: text", "type(scope): text" or "type!: text". Types: ${TYPES.join(', ')}`);
     process.exit(1);
   }
-  const tag = git('tag', '--merged', 'HEAD', '--list', 'v[0-9]*', '--sort=-v:refname').split('\n')[0];
+  const tag = git('tag', '--merged', 'HEAD', '--list', 'v[0-9]*', '--sort=-v:refname').split('\n')
+    .find(t => /^v\d+\.\d+\.\d+$/.test(t)) ?? '';
   const log = git('log', '--format=%B%x00', tag ? `${tag}..HEAD` : 'HEAD');
   const commits = log.split('\0').filter(m => m.trim()).map(parse);
   console.log(JSON.stringify({ version: next(tag.slice(1), commits), notes: notes(commits) }));
