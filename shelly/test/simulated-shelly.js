@@ -28,7 +28,7 @@ T("new limit in ISLAND: restarts from ONLINE",()=>{const w=world();w.eval("setPa
 T("out-of-range settings are rejected",()=>{const w=world();w.eval("setParams({L:99,N:1,K:9})");assert.deepEqual(JSON.parse(w.eval("JSON.stringify(P)")),{L:6,K:1.13,N:15,TOVR:120})});
 T("late timer: no seconds are lost",()=>{const w=world();w.run(300,1500);assert(Math.abs(w.eval("now")-450)<=1)});
 T("restart: last events are kept",()=>{const w=world();w.eval("setParams({L:4})");w.il=()=>9;w.run(900);const z=world({store:w.store});assert(z.get("log").includes(">ISL"))});
-T("7 days: bounded memory and flash writes",()=>{const w=world();w.eval("setParams({L:6})");w.il=()=>w.t%5400<900?8:0.5;w.run(604800);assert(w.eval("evs.length")<=40&&w.eval("mins.length")<=90);console.log("    events",w.eval("evN"),"flash writes",w.writes,"bytes /log",w.get("log").length,"/min",w.get("min").length)});
+T("7 days: bounded memory and flash writes",()=>{const w=world();w.eval("setParams({L:6})");w.il=()=>w.t%5400<900?8:0.5;w.run(604800);assert(w.eval("evs.length")<=15&&w.eval("mins.length")<=30);console.log("    events",w.eval("evN"),"flash writes",w.writes,"bytes /log",w.get("log").length,"/min",w.get("min").length)});
 T("components: L and site changed, state and th published",()=>{const w=world();w.run(5);assert.equal(w.vc["enum:201"],"FULL");assert.equal(w.vc["text:200"],"startup");w.vc["number:200"]=2;w.il=()=>9;w.run(900);assert.equal(w.eval("P.L"),2);assert.equal(w.vc["enum:201"],"ISL");
  const th=w.vc["number:204"];assert(Math.abs(th*20-Math.round(th*20))<1e-6);w.il=()=>0.5;w.vc["number:205"]=1;w.run(2);assert(w.eval("C.th")<.3);assert.notEqual(w.vc["enum:201"],"ISL");assert(w.set["enum:200"]===undefined)});
 T("components: MANUAL, AUTO, timed OVERRIDE written back",()=>{const w=world();w.run(5);w.vc["enum:200"]="MANUAL";w.run(9000);assert.equal(w.st(),"MAN MANUAL");w.vc["enum:200"]="AUTO";w.run(3);assert.equal(w.st(),"FULL AUTO");
@@ -49,5 +49,5 @@ const D={};for(const r of csv.trim().split("\n").slice(1)){const [k,...v]=r.spli
 console.log("minutes of real consumption:",Object.keys(D).length);
 for(const L of [2,4,6,10])T("real consumption with L="+L,()=>{const w=world();w.eval("setParams({L:"+L+"})");w.il=()=>{const s=w.t,q=D[Math.floor(s/60)];if(!q)return .52;const [a,b,m]=q;return a-b>.3?(s%60<60*(m-b)/(a-b)?a:b):m};
  w.run(30*3600);const h=w.prints.filter(x=>x.startsWith("[dry-run]"));const n=k=>h.filter(x=>x.includes(k)).length;assert(!h.some(x=>x.includes("by hand")));assert.deepEqual(Object.keys(w.calls),["HTTP.GET"]);
- console.log("    on battery",n(">ISL"),"times, charging paused",n(">NOCH"),"| max th_real",Math.max(...w.get("min").split("\n").slice(1,-1).map(r=>+r.split(",")[3])).toFixed(2),"in the last 90 rows")});
+ console.log("    on battery",n(">ISL"),"times, charging paused",n(">NOCH"),"| max th_real",Math.max(...w.get("min").split("\n").slice(1,-1).map(r=>+r.split(",")[3])).toFixed(2),"in the last 30 rows")});
 console.log("passed",ok);

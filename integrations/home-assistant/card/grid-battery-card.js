@@ -25,7 +25,6 @@ const USUAL_ENTITIES = {
   reason: 'sensor.ac_grid_reason',
   mode: 'select.ac_grid_mode',
   hook_up_limit: 'number.ac_grid_hook_up_limit',
-  limit_helper: 'number.grid_limit',
   return_delay: 'number.ac_grid_return_delay',
   breaker_margin: 'number.ac_grid_breaker_margin',
   override_duration: 'number.ac_grid_override_duration',
@@ -54,11 +53,6 @@ const USUAL_ENTITIES = {
   battery_power: 'sensor.battery_power',
   battery_voltage: 'sensor.battery_voltage',
   battery_charge: 'sensor.battery_soc',
-  // Helpers: position
-  current_position: 'sensor.grid_last_position',
-  saved_positions: 'sensor.grid_memory',
-  // Helper: on when the limit was chosen at another hook-up. The card works out the other alerts by itself
-  alert_new_hook_up: 'binary_sensor.grid_alert_1_new_hook_up',
 };
 
 // Settings form of the card. Each entity is [key, domain, label].
@@ -122,17 +116,6 @@ const SETTINGS_GROUPS = [
       ['alternator_power', 'sensor', 'Alternator power'],
     ],
   },
-  {
-    title: 'Helpers: limit and position',
-    icon: 'mdi:map-marker',
-    expanded: false,
-    entities: [
-      ['limit_helper', 'number', 'Limit helper, also saves the position'],
-      ['current_position', 'sensor', 'Current position'],
-      ['saved_positions', 'sensor', 'Saved positions'],
-      ['alert_new_hook_up', 'binary_sensor', 'New hook-up, limit to be chosen'],
-    ],
-  },
 ];
 
 const SETTINGS_LABELS = {
@@ -169,6 +152,14 @@ const STATE_NAMES = {
   NOCH: 'NO CHARGING',
   ISL: 'ISLAND',
   MAN: 'MANUAL / OVERRIDE',
+};
+
+// Reasons written by the script that say why the sockets went to battery.
+// The others, such as "startup", only say that the grid relay was already open.
+const ISLAND_CAUSES = {
+  'th 100%': 'limit exceeded',
+  'limit lowered': 'limit lowered meanwhile',
+  'Shelly protection': 'Shelly protection',
 };
 
 // Rough figures, used only where there is no measurement
@@ -1178,7 +1169,7 @@ const PAGE = /* html */ `
         </section>
 
         <section class="card">
-          <h2>Connection and location</h2>
+          <h2>Connection</h2>
           <dl id="connection-rows"></dl>
         </section>
       </div>
@@ -1511,7 +1502,6 @@ class CardView {
 
     this.$('overview').hidden = this.technical;
     this.$('technical').hidden = !this.technical;
-    this.$('dry-run').hidden = config.dry_run === false;
     this.drawDiagram();
     this.hideWhatIsNotInstalled();
     this.connectControls();
@@ -1544,10 +1534,6 @@ class CardView {
   number(key, fallback = 0) {
     const value = this.isKnown(key) ? parseFloat(this.entity(key).state) : NaN;
     return isNaN(value) ? fallback : value;
-  }
-
-  attribute(key, name) {
-    return this.entity(key)?.attributes[name];
   }
 
   isConfigured(...keys) {
@@ -1583,13 +1569,6 @@ class CardView {
     this.host._hass
       .callService(domain, service, data, { entity_id: this.entities[key] })
       .catch((error) => console.warn('grid-battery-card', error.message));
-  }
-
-  // The helper also saves the position. Without it the limit goes straight to the Shelly.
-  setLimit(value) {
-    this.call('number', 'set_value', this.entities.limit_helper ? 'limit_helper' : 'hook_up_limit', {
-      value,
-    });
   }
 
   setNumber(key, value) {
@@ -1674,9 +1653,9 @@ class CardView {
 
     setVisible(
       this.$('settings'),
-      has('hook_up_limit', 'limit_helper', 'breaker_margin', 'return_delay', 'override_duration'),
+      has('hook_up_limit', 'breaker_margin', 'return_delay', 'override_duration'),
     );
-    setVisible(this.$('limit-setting'), has('hook_up_limit', 'limit_helper'));
+    setVisible(this.$('limit-setting'), has('hook_up_limit'));
     setVisible(this.$('margin-setting'), has('breaker_margin'));
     setVisible(this.$('delay-setting'), has('return_delay'));
     setVisible(this.$('duration-setting'), has('override_duration'));
@@ -1690,7 +1669,7 @@ class CardView {
     ).join('');
     this.$('limit-buttons').onclick = (event) => {
       const { limit } = event.target.dataset;
-      if (limit) this.setLimit(Number(limit));
+      if (limit) this.setNumber('hook_up_limit', Number(limit));
     };
     this.$('margin-buttons').onclick = (event) => {
       const { margin } = event.target.dataset;
@@ -1929,7 +1908,7 @@ class CardView {
       const hint = this.entities.simulated_relays ? 'Move the simulated relays in the diagram. ' : '';
       return ['Manual control', hint + 'The automation does not act.'];
     }
-    if (this.state === 'ISL') return ['Sockets on battery, limit exceeded', this.describeReturn(now)];
+    if (this.state === 'ISL') return ['Sockets on battery' + this.islandCause(), this.describeReturn(now)];
     if (this.state === 'NOCH') {
       return [
         'On grid, charging paused',
@@ -1937,6 +1916,12 @@ class CardView {
       ];
     }
     return ['On grid, battery charging', this.describeMargin(now)];
+  }
+
+  // Why the sockets run on battery, as the end of a title. Empty if the script gives no cause.
+  islandCause() {
+    const cause = ISLAND_CAUSES[this.entity('reason')?.state];
+    return cause ? ', ' + cause : '';
   }
 
   // When the sockets go back to the grid
@@ -2004,9 +1989,8 @@ class CardView {
       .sort()[0];
 
     return {
-      new_hook_up: this.isOn('alert_new_hook_up'),
       manual_mode: is('mode', 'MANUAL'),
-      limit_exceeded: is('state', 'ISL'),
+      on_battery: is('state', 'ISL'),
       override: is('mode', 'OVERRIDE'),
       breaker_tripped: lastHeat >= HOT_BREAKER,
       shelly_unreachable: lastHeat === null,
@@ -2059,27 +2043,18 @@ class CardView {
 
   // The alerts that are on. actions: [label of the button, what it does].
   activeAlerts(now) {
-    const { hook_up_limit: limit, return_delay: delay, override_duration: duration } = this.settings;
+    const { return_delay: delay, override_duration: duration } = this.settings;
     const backToAuto = this.entities.mode ? [['Back to AUTO', () => this.setMode('AUTO')]] : [];
-    const limitChoices = this.isConfigured('hook_up_limit', 'limit_helper')
-      ? LIMIT_CHOICES.map((choice) => [choice + ' A', () => this.setLimit(choice)])
-      : [];
     const threshold = this.format(now.returnThreshold, 1);
 
     const alerts = {
-      new_hook_up: {
-        title:
-          'New hook-up' + (this.isKnown('hook_up_limit') ? `, limit set to ${this.format(limit)} A` : ''),
-        text: 'Choose its rating.',
-        actions: limitChoices,
-      },
       manual_mode: {
         title: 'Manual mode',
         text: 'The limit is not protected.',
         actions: backToAuto,
       },
-      limit_exceeded: {
-        title: 'Limit exceeded, running on battery',
+      on_battery: {
+        title: 'Running on battery' + this.islandCause(),
         text: now.returnThresholdKnown
           ? `Back to the grid after ${delay} min below ${threshold} A.`
           : 'Back to the grid when the load drops.',
@@ -2207,7 +2182,7 @@ class CardView {
     for (const button of this.$('limit-buttons').children) {
       const chosen =
         this.isKnown('hook_up_limit') && Number(button.dataset.limit) === this.settings.hook_up_limit;
-      press(button, chosen && !this.isOn('alert_new_hook_up')); // on a new hook-up the limit is still to be confirmed
+      press(button, chosen);
     }
     for (const button of this.$('mode-buttons').children) press(button, button.dataset.mode === mode);
 
@@ -2513,43 +2488,11 @@ class CardView {
         this.ifConnected(known('hook_up_counter', String(this.settings.hook_up_counter))),
       ],
       [
-        entities.current_position && entities.saved_positions,
-        'Distance from the saved location',
-        this.distanceText(),
-      ],
-      [
-        entities.alert_new_hook_up,
-        'Limit confirmed here',
-        this.ifConnected(known('alert_new_hook_up', this.isOn('alert_new_hook_up') ? 'no' : 'yes')),
-      ],
-      [
         entities.shelly_temperature,
         '2PM temperature',
         known('shelly_temperature', this.format(this.number('shelly_temperature'), 1) + ' °C'),
       ],
     ]);
-  }
-
-  distanceText() {
-    const distance = this.distanceFromSavedPosition();
-    if (distance === null) return 'n/a';
-    return distance < 1 ? 'under 1 km' : this.format(distance) + ' km';
-  }
-
-  // km, or null. Flat approximation: enough at these distances.
-  distanceFromSavedPosition() {
-    const latitude = this.attribute('current_position', 'lat');
-    const savedLatitude = this.attribute('saved_positions', 'lat_s');
-    if (latitude == null || savedLatitude == null) return null;
-    const longitude = this.attribute('current_position', 'lon');
-    const savedLongitude = this.attribute('saved_positions', 'lon_s');
-
-    const earthRadius = 6371;
-    const radians = Math.PI / 180;
-    const meanLatitude = ((latitude + savedLatitude) / 2) * radians;
-    const x = (longitude - savedLongitude) * radians * Math.cos(meanLatitude);
-    const y = (latitude - savedLatitude) * radians;
-    return earthRadius * Math.hypot(x, y);
   }
 
   // ---- Technical view: chart of the estimated heat

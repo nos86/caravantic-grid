@@ -68,13 +68,10 @@ In YAML they go under the `entities` key:
 | `inverter_output_current` `inverter_output_power` | current and power at the inverter output |
 | `battery_charge` `battery_current` `battery_power` `battery_voltage` | battery: charge, current, power, voltage |
 | `charger_output_current` `solar_current` `solar_power` `alternator_current` `alternator_power` | charger output, solar, alternator |
-| `limit_helper` | optional, yours: a `number` to write the limit to, instead of `hook_up_limit` |
-| `current_position` `saved_positions` | optional, yours: sensors with the attributes `lat` and `lon`, and `lat_s` and `lon_s`, to show the distance from the saved place |
-| `alert_new_hook_up` | optional, yours: a `binary_sensor` that is on when the limit was chosen at another hook-up |
 
 ## Moving to another hook-up
 
-**Nothing notices that you moved.** The Shelly starts again with the last limit, which may be too high for the new post. At every new hook-up, set the limit by hand and add 1 to the hook-up counter, as in [the installation guide](../../docs/installation.md).
+**Nothing notices that you moved.** The Shelly starts again with the last limit, which may be too high for the new post. At every new hook-up, set the limit by hand and add 1 to the hook-up counter, as in [the installation guide](../../docs/installation.md). Earlier versions detected it from the GPS position, with helpers and automations that are [still in the history](https://github.com/nos86/caravantic-grid/tree/59d6296746e01eeb9a772ef25b07b798bbda6de9/integrations/home-assistant).
 
 The settings live only in the Shelly: Home Assistant keeps no copy, and they cannot be changed while the Shelly is offline.
 
@@ -85,7 +82,7 @@ The card works them out from the entities you choose. There is nothing else to i
 | Alert | Shown when |
 |---|---|
 | Manual mode | mode is MANUAL: the limit is not protected |
-| Limit exceeded | state is `ISL`: the sockets run on battery |
+| Running on battery | state is `ISL`. The title says why: limit exceeded, limit lowered meanwhile or Shelly protection |
 | Automation paused | mode is OVERRIDE |
 | The hook-up breaker may have tripped | the Shelly has been offline for 2 minutes, and its last estimated breaker heat was 80% or more |
 | Shelly unreachable | the same, but the last breaker heat is not in the history |
@@ -114,12 +111,6 @@ The right threshold depends on your inverter, so there is no default. Set it in 
 | `high_load_delay` | seconds for which the load must stay above it | 10 |
 
 A drop below the threshold starts the count again.
-
-## Your own helpers
-
-Earlier versions had helpers for the GPS position and the alerts, and two automations that noticed a new hook-up. They were removed because the card works without them and they were the hardest part to install and keep aligned. They are still [in the history](https://github.com/nos86/caravantic-grid/tree/59d6296746e01eeb9a772ef25b07b798bbda6de9/integrations/home-assistant), and may come back: [position](https://github.com/nos86/caravantic-grid/issues/7), [new hook-up](https://github.com/nos86/caravantic-grid/issues/15).
-
-The card still accepts them: see the last rows of [Card entities](#card-entities).
 
 ## Testing the card
 

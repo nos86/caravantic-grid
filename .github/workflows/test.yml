@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 22
       - run: shelly/test.sh
-  sync:   # test bench, package and card against the script of shelly/
+  sync:   # test bench and card against the script of shelly/
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
