@@ -133,7 +133,7 @@ for (const group of SETTINGS_GROUPS) {
 const SIMULATED_RELAYS = ['NONE', 'K0', 'K1', 'K0+K1'];
 
 // Values written by "Restore defaults"
-const DEFAULT_SETTINGS = { breaker_margin: 1.13, return_delay: 15, override_duration: 120 };
+const DEFAULT_SETTINGS = { breaker_margin: 1.05, return_delay: 15, override_duration: 120 };
 
 // Settings changed with the - and + buttons, in minutes
 const STEPPERS = {
@@ -1477,7 +1477,7 @@ class CardView {
     this.heat = 0;
     this.settings = {
       hook_up_limit: 10,
-      breaker_margin: 1.13,
+      breaker_margin: 1.05,
       return_delay: 15,
       override_duration: 120,
     };
@@ -2389,8 +2389,8 @@ class CardView {
     if (!this.isKnown('breaker_margin')) return 'n/a';
     const margin = this.settings.breaker_margin;
     const descriptions = {
-      1.05: '1.05: for hot or old hook-up posts. ',
-      1.13: '1.13: default. ',
+      1.05: '1.05: default, keeps a margin for sudden loads. ',
+      1.13: '1.13: fewer switches to battery, no margin for sudden loads. ',
       1.17: '1.17: uses more, with a higher risk of a trip. ',
     };
     const description = descriptions[margin] || this.format(margin, 2) + '. ';

@@ -2,7 +2,7 @@
 // Usage: node simulated-shelly.js caravantic-dry-run.shelly.js data/consumption.csv
 const fs=require("fs"),vm=require("vm"),assert=require("assert");
 const src=fs.readFileSync(process.argv[2],"utf8"),csv=fs.readFileSync(process.argv[3],"utf8");
-function world(o={}){const w={t:0,real:[true,true],err:[],emOk:true,il:()=>0.5,store:o.store||{},vc:o.bare?{}:Object.assign({"number:200":6,"number:201":15,"number:202":1.13,"number:203":120,"enum:200":"AUTO","enum:201":"START","number:204":0,"text:200":"","enum:202":"NONE"},o.vc),set:{},ep:{},calls:{},prints:[],after:[],ms:1000,L:0};
+function world(o={}){const w={t:0,real:[true,true],err:[],emOk:true,il:()=>0.5,store:o.store||{},vc:o.bare?{}:Object.assign({"number:200":6,"number:201":15,"number:202":1.05,"number:203":120,"enum:200":"AUTO","enum:201":"START","number:204":0,"text:200":"","enum:202":"NONE"},o.vc),set:{},ep:{},calls:{},prints:[],after:[],ms:1000,L:0};
  const g={print:s=>w.prints.push(s),JSON,Math,
  Virtual:{getHandle:k=>k in w.vc?{getValue:()=>w.vc[k],setValue:v=>{assert(["enum:200","enum:201","number:204","text:200","enum:202"].includes(k),"FORBIDDEN WRITE "+k);w.set[k]=(w.set[k]||0)+1;w.after.push([k,v])}}:null},
  Timer:{set:(ms,rep,f)=>{assert.equal(ms,1000);w.tick=f}},
@@ -25,7 +25,7 @@ T("MANUAL never expires, AUTO ends it",()=>{const w=world();w.run(10);w.eval("se
 T("EM Mini silent in ISLAND: return after one hour",()=>{const w=world();w.eval("setParams({L:4})");w.il=()=>9;w.run(900);assert.equal(w.st(),"ISL AUTO");w.emOk=false;w.il=()=>0.5;w.run(3500);assert.equal(w.st(),"ISL AUTO");w.run(150);assert.notEqual(w.st(),"ISL AUTO")});
 T("Shelly protection on K1: ISLAND, not override",()=>{const w=world();w.run(100);w.real[1]=false;w.err=["overtemp"];w.run(5);assert.equal(w.st(),"ISL AUTO")});
 T("new limit in ISLAND: restarts from ONLINE",()=>{const w=world();w.eval("setParams({L:4})");w.il=()=>9;w.run(900);w.eval("setParams({L:10})");w.run(1);assert.notEqual(w.st().slice(0,3),"ISL")});
-T("out-of-range settings are rejected",()=>{const w=world();w.eval("setParams({L:99,N:1,K:9})");assert.deepEqual(JSON.parse(w.eval("JSON.stringify(P)")),{L:6,K:1.13,N:15,TOVR:120})});
+T("out-of-range settings are rejected",()=>{const w=world();w.eval("setParams({L:99,N:1,K:9})");assert.deepEqual(JSON.parse(w.eval("JSON.stringify(P)")),{L:6,K:1.05,N:15,TOVR:120})});
 T("late timer: no seconds are lost",()=>{const w=world();w.run(300,1500);assert(Math.abs(w.eval("now")-450)<=1)});
 T("restart: last events are kept",()=>{const w=world();w.eval("setParams({L:4})");w.il=()=>9;w.run(900);const z=world({store:w.store});assert(z.get("log").includes(">ISL"))});
 T("7 days: bounded memory and flash writes",()=>{const w=world();w.eval("setParams({L:6})");w.il=()=>w.t%5400<900?8:0.5;w.run(604800);assert(w.eval("evs.length")<=15&&w.eval("mins.length")<=30);console.log("    events",w.eval("evN"),"flash writes",w.writes,"bytes /log",w.get("log").length,"/min",w.get("min").length)});

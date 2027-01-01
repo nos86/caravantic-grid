@@ -55,14 +55,14 @@ Not drawn, to keep it readable:
 | IL | socket load at the inverter output; valid if less than 30 s old | EM Mini |
 | Lr | √0.7 · K · L, the load below which it is safe to return. At this constant current `th` settles at 0.7, below the 0.8 that pauses the charger | computed |
 
-With L = 6 A and K = 1.13, Lr is 5.67 A.
+With L = 6 A and K = 1.05, Lr is 5.27 A.
 
 ## Settings
 
 | Name | Meaning | Default | Range |
 |---|---|---|---|
 | L | rating of the breaker on the post, A | 10 | 2–10 |
-| K | how much of the breaker's tolerance to use | 1.13 | 1.05–1.17 |
+| K | how much of the breaker's tolerance to use | 1.05 | 1.05–1.17 |
 | N | minutes below Lr before returning to the grid | 15 | 11–60 |
 | T_OVR | how long an override lasts, minutes | 120 | 15–480 |
 

@@ -67,7 +67,7 @@ input_number:
     min: 1.05
     max: 1.17
     step: 0.01
-    initial: 1.13
+    initial: 1.05
   fake_override_duration:
     name: Override duration
     min: 15

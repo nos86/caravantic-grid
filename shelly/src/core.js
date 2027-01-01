@@ -3,7 +3,7 @@
 // it receives measurements and settings, and returns the wanted relay commands in C.cmd.
 // K0 = battery charger, K1 = grid supply to the inverter input (and so to the sockets). true = closed.
 
-var P = { L: 10, K: 1.13, N: 15, TOVR: 120 }; // hook-up limit (A), breaker margin, return delay (min), override duration (min)
+var P = { L: 10, K: 1.05, N: 15, TOVR: 120 }; // hook-up limit (A), breaker margin, return delay (min), override duration (min)
 var I_CHG = 1.45;                 // A drawn by the battery charger
 // Thermal model of the breaker on the hook-up post: see docs/thermal-model.md
 var W = [0.18, 0.38, 0.44];       // weights of the three terms

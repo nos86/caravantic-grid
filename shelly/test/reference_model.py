@@ -13,7 +13,7 @@ class Th:
 Measured=Th  # heat counted from zero at startup: only what was really measured
 class Sim:
     """V: set of enabled options ("low": rules of the Core when the limit is lowered). World: load(t)->A, ev{t:[(action,value)]}"""
-    def __init__(s,L=6.,K=1.13,N=15,TO=120,V=(),mcb=1.13,Icharge=1.42,sh=10.,start=.5):
+    def __init__(s,L=6.,K=1.05,N=15,TO=120,V=(),mcb=1.13,Icharge=1.42,sh=10.,start=.5):
         s.L=L;s.K=K;s.N=N;s.TO=TO;s.V=set(V);s.mcb=mcb;s.Ic=Icharge;s.sh=sh;s.start=start  # start: heat assumed at startup
         s.fb=[True,True];s.saved="AUTO";s.power=True;s.emok=True;s.boot()
         s.br=Th(mcb*L,False);s.log=[];s.t=0;s.off_until=None;s.err=False;s.em_age=0;s.new=False

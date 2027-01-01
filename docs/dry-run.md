@@ -5,8 +5,8 @@ The dry run executes the real logic on real measurements, with simulated relays.
 ## Off the device
 
 - **Two independent implementations agree.** `core.js` and a Python model were compared second by second on 40 simulated days: same states, commands and estimated heat, limit changes included.
-- **Real consumption** of one camper (30 hours, 257 minutes of them recorded in detail): 7 switches to battery with a limit of 2 A, 5 with 4 A, 1 with 6 A, none with 10 A.
-- **500 simulated days** ([`stress.py`](../shelly/test/stress.py)), with random loads, faults and manual actions: the simulated breaker tripped on 30 days, only one of them in AUTO. The others were in MANUAL or OVERRIDE, where the limit is not protected.
+- **Real consumption** of one camper (30 hours, 257 minutes of them recorded in detail): 7 switches to battery with a limit of 2 A, 7 with 4 A, 1 with 6 A, none with 10 A.
+- **500 simulated days** ([`stress.py`](../shelly/test/stress.py)), with K between 1.05 and 1.17 and random loads, faults and manual actions: the simulated breaker tripped on 30 days, only one of them in AUTO. The others were in MANUAL or OVERRIDE, where the limit is not protected.
 
 The simulated breaker uses the same [estimated thermal model](thermal-model.md): these numbers compare variants, they do not predict real trips.
 
