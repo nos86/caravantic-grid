@@ -1,4 +1,4 @@
-// Checks that the test bench, the package and the card still match the script of shelly/. Needs node only.
+// Checks that the test bench and the card still match the script of shelly/. Needs node only.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -27,13 +27,6 @@ for (const [id, helper] of Object.entries(VC)) {
 }
 console.log('ok  the fake devices have the limits and options of components.json');
 
-const helpers = read('integrations/home-assistant/package/grid_battery.yaml'), core = read('shelly/src/core.js');
-const compared = entity => [...helpers.matchAll(new RegExp(`is_state\\('${entity}', ?'(.*?)'\\)`, 'g'))].map(m => m[1]).filter(v => v !== 'unavailable');
-for (const v of compared('sensor.ac_grid_state')) assert(components['enum:201'].options.includes(v), `the package waits for the state ${v}`);
-for (const v of compared('select.ac_grid_mode')) assert(components['enum:200'].options.includes(v), `the package waits for the mode ${v}`);
-for (const v of compared('sensor.ac_grid_reason')) assert(core.includes(`"${v}"`), `the package waits for the reason "${v}"`);
-const limit = helpers.match(/- name: Grid limit\n(?: {8}.*\n)+/)[0];
-for (const k of ['min', 'max']) assert.equal(Number(field(limit, k)), components['number:200'][k], `Grid limit in the package: ${k}`);
 const card = vm.runInNewContext(read('integrations/home-assistant/card/grid-battery-card.js')
   + ';({ STEPPERS, DEFAULT_SETTINGS, SIMULATED_RELAYS })', { HTMLElement: class {}, customElements: { get() {}, define() {} }, window: {} });
 for (const [key, id] of [['return_delay', 'number:201'], ['override_duration', 'number:203']]) {
@@ -42,7 +35,7 @@ for (const [key, id] of [['return_delay', 'number:201'], ['override_duration', '
 const initial = id => components[id].default_value;
 assert.deepEqual({ ...card.DEFAULT_SETTINGS }, { breaker_margin: initial('number:202'), return_delay: initial('number:201'), override_duration: initial('number:203') }, '"Restore defaults" in the card');
 assert.deepEqual([...card.SIMULATED_RELAYS], components['enum:202'].options, 'simulated relays in the card');
-console.log('ok  the package and the card have the same limits, defaults and options');
+console.log('ok  the card has the same limits, defaults and options');
 
 // The whole cycle, as in the README: a call to the Shelly that the simulator does not know stops here
 const now = Object.fromEntries(Object.entries(VC).map(([id, helper]) => [helper, initial(id)]));

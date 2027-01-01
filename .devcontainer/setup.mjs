@@ -1,4 +1,4 @@
-// Prepares the test Home Assistant: demo user, MQTT connection, a made-up position. Safe to run again.
+// Prepares the test Home Assistant: demo user, HTTP settings, an editable dashboard. Safe to run again.
 import { CLIENT, USER, PASSWORD, api, command, login, onboarding, retry } from './ha.mjs';
 
 console.log('Waiting for Home Assistant...');
@@ -28,13 +28,6 @@ if (!trusted((await command({ type: 'http/config' })).stable)) {
   });
 }
 
-// The package in integrations/home-assistant needs a broker
-const entries = await retry('Integrations', () => api('GET', '/api/config/config_entries/entry?domain=mqtt'));
-if (!entries.length) {
-  let flow = await api('POST', '/api/config/config_entries/flow', { handler: 'mqtt' });
-  if (flow.type === 'form') flow = await api('POST', '/api/config/config_entries/flow/' + flow.flow_id, { broker: 'localhost', port: 1883, other_settings: { set_client_cert: false, set_ca_cert: 'off' } });
-  if (flow.type !== 'create_entry') throw new Error('MQTT not configured: ' + JSON.stringify(flow));
-}
 // A dashboard that can be edited from the browser, unlike the ones in YAML. Created once: your changes stay
 const playground = 'playground-card';
 if (!(await command({ type: 'lovelace/dashboards/list' })).some(d => d.url_path === playground)) {
@@ -43,6 +36,4 @@ if (!(await command({ type: 'lovelace/dashboards/list' })).some(d => d.url_path 
   await command({ type: 'lovelace/config/save', url_path: playground, config: { views } });
 }
 
-// Made-up position, in the Atlantic. No saved site: alert 1 stays on until a limit is chosen
-await retry('MQTT', () => api('POST', '/api/services/mqtt/publish', { topic: 'caravantic/position', retain: true, payload: JSON.stringify({ ts: new Date().toISOString(), lat: 0.5, lon: 0.5 }) }));
 console.log(`Home Assistant is ready: http://localhost:8123 User: ${USER}, password: ${PASSWORD}`);

@@ -28,7 +28,7 @@ jobs:
             > [!WARNING]
             > **Dry run: the relays are simulated and the hook-up is not protected.**
 
-            `grid-battery-card.js` is the optional Home Assistant card. It needs the [Shelly script and the helpers](https://github.com/nos86/caravantic-grid/blob/main/integrations/home-assistant/README.md), which are installed separately.
+            `grid-battery-card.js` is the optional Home Assistant card. It needs the [Shelly script](https://github.com/nos86/caravantic-grid/blob/main/integrations/home-assistant/README.md), which is installed separately.
         run: >-
           gh release create "$GITHUB_REF_NAME"
           integrations/home-assistant/card/grid-battery-card.js

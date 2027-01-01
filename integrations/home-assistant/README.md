@@ -1,6 +1,6 @@
 # Home Assistant (optional)
 
-Adds a dashboard, nine alerts and the detection of a new hook-up to [`shelly/`](../../shelly/). The automation runs in the Shelly: if Home Assistant stops, it carries on with the last settings.
+Adds a dashboard to [`shelly/`](../../shelly/). The automation runs in the Shelly: if Home Assistant stops, it carries on with the last settings.
 
 > [!WARNING]
 > The relays are **simulated** here too: tapping them in the diagram moves only the simulated ones, and the hook-up is not protected.
@@ -11,8 +11,6 @@ Adds a dashboard, nine alerts and the detection of a new hook-up to [`shelly/`](
 
 - [`shelly/` installed](../../docs/installation.md), with its virtual components, and the [Shelly integration](https://www.home-assistant.io/integrations/shelly/). Its page mentions virtual components only for Gen2 Pro and Gen3; on the original camper they also work with a 2PM Gen4.
 - The Shelly 2PM named **AC Grid** in Home Assistant and the script named **dry-run**: the files use `*.ac_grid_*` entities. Entity names also depend on your language, so check them.
-- An MQTT broker, which keeps the positions across restarts.
-- A `device_tracker` with GPS on board, only to detect a new hook-up.
 
 ## What the Marketplace installs, and what it does not
 
@@ -22,26 +20,22 @@ The Marketplace is the community store built into Home Assistant since 2026.11. 
 |---|---|
 | Card and its dashboard resource, with updates | yes |
 | Shelly script and virtual components | no, see [the installation guide](../../docs/installation.md) |
-| Helpers, including the nine alerts | no, step 1 |
-| Automations | no, step 2 |
-| Dashboard with your own entities | no, step 4 |
+| Dashboard with your own entities | no, step 2 |
 
 Releases cover the whole project, so a card update may contain only changes to the Shelly script. **Updating the card never updates the script on the Shelly.**
 
 ## Installation
 
-1. **Helpers**: copy `package/grid_battery.yaml` into your [packages](https://www.home-assistant.io/docs/configuration/packages/) and replace the entities listed at the top.
-2. **Automations**: create the ones in `automations/`, replacing `device_tracker.camper_gps` with your tracker.
-3. **Card**, from the first published [release](https://github.com/nos86/caravantic-grid/releases) on:
+1. **Card**, from the first published [release](https://github.com/nos86/caravantic-grid/releases) on:
    - **Home Assistant 2026.11 or later**: Settings > Marketplace > Add from link, then `https://github.com/nos86/caravantic-grid`. It asks you to [connect a GitHub account](https://www.home-assistant.io/blog/2026/11/04/release-202611/).
    - **Earlier versions with HACS**: [add a custom repository](https://hacs.xyz/docs/faq/custom_repositories/) with the same address, type Dashboard.
    - **By hand**: copy `card/grid-battery-card.js` into `config/www/` and add the resource `/local/grid-battery-card.js?v=1` as a JavaScript module. Increase `v` at every change.
 
    If your dashboard resources are in YAML, add the resource yourself: the install dialog shows the address.
-4. **Dashboard**: start from `dashboard.yaml`, or add the card from the card picker, then [choose your entities](#card-entities) in its settings.
-5. Enable the script `switch` and the 2PM temperature sensor in Home Assistant: they are disabled at first.
+2. **Dashboard**: start from `dashboard.yaml`, or add the card from the card picker, then [choose your entities](#card-entities) in its settings.
+3. Enable the script `switch` and the 2PM temperature sensor in Home Assistant: they are disabled at first.
 
-The translated dashboard, card, automations and hand-made helpers now run on the original camper, with simulated relays. Not tried there yet: a real move to another hook-up, a Home Assistant restart, and [the package, which has never been loaded](https://github.com/nos86/caravantic-grid/issues/7).
+An earlier version of the card and dashboard runs on the original camper, with simulated relays. Not tried there yet: a Home Assistant restart.
 
 ### Moving from the copied file
 
@@ -69,52 +63,26 @@ In YAML they go under the `entities` key:
 | Keys | Meaning |
 |---|---|
 | `state` `breaker_heat` `reason` `mode` `hook_up_limit` `return_delay` `breaker_margin` `override_duration` `hook_up_counter` `simulated_relays` | Shelly virtual components |
-| `limit_helper` | limit, through the helper that also saves the position. If not defined, the card writes to `hook_up_limit`, and the position is not saved |
 | `script` `charger_relay` `sockets_relay` `shelly_temperature` | script, real relays (read only), temperature |
 | `charger_current` `inverter_input_current` `charger_power` `inverter_input_power` `hook_up_power` | current and power of the two channels, total power from the post |
 | `inverter_output_current` `inverter_output_power` | current and power at the inverter output |
 | `battery_charge` `battery_current` `battery_power` `battery_voltage` | battery: charge, current, power, voltage |
 | `charger_output_current` `solar_current` `solar_power` `alternator_current` `alternator_power` | charger output, solar, alternator |
-| `current_position` `saved_positions` | current position and saved positions |
-| `alert_new_hook_up` `alert_manual_mode` `alert_limit_exceeded` `alert_override` `alert_breaker_tripped` `alert_battery_low` `alert_high_load` `alert_shelly_protection` `alert_protection_inactive` | the nine [alerts](#alerts), in order |
+| `limit_helper` | optional, yours: a `number` to write the limit to, instead of `hook_up_limit` |
+| `current_position` `saved_positions` | optional, yours: sensors with the attributes `lat` and `lon`, and `lat_s` and `lon_s`, to show the distance from the saved place |
+| `alert_new_hook_up` `alert_manual_mode` `alert_limit_exceeded` `alert_override` `alert_breaker_tripped` `alert_battery_low` `alert_high_load` `alert_shelly_protection` `alert_protection_inactive` | optional, yours: a `binary_sensor` for each alert to show |
 
-## How it detects a new hook-up
+## Moving to another hook-up
 
-```mermaid
-flowchart TD
-  A["Shelly back online"] --> B{"GPS position known?"}
-  B -- no --> Z["Change nothing"]
-  B -- yes --> C{"More than 1 km from the last site,<br/>or no site saved yet?"}
-  C -- no --> Z
-  C -- yes --> D{"Limit chosen<br/>somewhere else?"}
-  D -- yes --> E["Set the limit to 10 A"]
-  D -- "no, or not known" --> F["Increase the hook-up counter"]
-  E --> F
-  F --> G["The Shelly resets the breaker heat"]
-  F --> H["Save the new site"]
-```
-
-"Somewhere else" means that the limit was last chosen more than 1 km away. On a new installation nobody knows where it was chosen, so it is kept: it may be a low limit already set on the Shelly. In both cases alert 1 stays on until you choose. With the limit at 10 A, a 4 or 6 A post is not protected: 10 A is the maximum of the Shelly, not a safe guess.
-
-If the GPS was off while you were moving, the change is not seen. Without any known position the limit stays as it was and alert 1 stays on.
+**Nothing notices that you moved.** The Shelly starts again with the last limit, which may be too high for the new post. At every new hook-up, set the limit by hand and add 1 to the hook-up counter, as in [the installation guide](../../docs/installation.md).
 
 The settings live only in the Shelly: Home Assistant keeps no copy, and they cannot be changed while the Shelly is offline.
 
-## Alerts
+## Alerts and position: not included for now
 
-| N | Turns on when |
-|---|---|
-| 1 | new hook-up, limit to be chosen |
-| 2 | MANUAL mode: the limit is not protected |
-| 3 | limit exceeded, sockets on battery |
-| 4 | OVERRIDE: automation paused |
-| 5 | Shelly offline for 2 minutes with `th` at 0.8 or more: the post's breaker may have tripped |
-| 6 | no grid and battery at 20% or less |
-| 7 | no grid and more than 1900 W from the inverter for 10 s (chosen for a 2000 W inverter) |
-| 8 | the Shelly opened K1 for its own protection |
-| 9 | script stopped, or starting for more than 2 minutes |
+Earlier versions had helpers for nine alerts and for the GPS position, and two automations that noticed a new hook-up. They were removed because the card works without them and they were the hardest part to install and keep aligned. They are still [in the history](https://github.com/nos86/caravantic-grid/tree/59d6296746e01eeb9a772ef25b07b798bbda6de9/integrations/home-assistant), and may come back: [helpers and alerts](https://github.com/nos86/caravantic-grid/issues/7), [new hook-up](https://github.com/nos86/caravantic-grid/issues/15).
 
-Only alerts 1 and 4 are documented as seen on the original camper.
+The card can still show them: see the last three rows of [Card entities](#card-entities).
 
 ## Testing the card
 
