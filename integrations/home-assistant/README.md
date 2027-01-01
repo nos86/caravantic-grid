@@ -82,7 +82,7 @@ The card works them out from the entities you choose. There is nothing else to i
 | Alert | Shown when |
 |---|---|
 | Manual mode | mode is MANUAL: the limit is not protected |
-| Limit exceeded | state is `ISL`: the sockets run on battery |
+| Running on battery | state is `ISL`. The title says why: limit exceeded, limit lowered meanwhile or Shelly protection |
 | Automation paused | mode is OVERRIDE |
 | The hook-up breaker may have tripped | the Shelly has been offline for 2 minutes, and its last estimated breaker heat was 80% or more |
 | Shelly unreachable | the same, but the last breaker heat is not in the history |

@@ -45,7 +45,7 @@ const unk=(...k)=>()=>{for(const x of k){assert(x in st,x);st[x].state='unknown'
 await run('w_alerts','overview',1100,false,()=>{unk(...SETS,'sensor.battery_soc','sensor.inverter_output_power')();st['select.ac_grid_mode'].state='OVERRIDE'},expect(r=>{assert.match(r.alerts,/Automation pausedThe/);assert.doesNotMatch(r.alerts,/0 W|0%|\d h|limit set|after \d/)}));
 await run('w_tech','technical',1100,false,unk(...SETS,'select.ac_grid_mode'),expect(r=>{assert.deepEqual(r.sets,['n/a','n/a','n/a','n/a']);assert.deepEqual(r.steps,[true,true,true,true]);for(const k of['Mode','Lr, return threshold','Hook-up counter'])assert.equal(r.vals[r.rows.indexOf(k)],'n/a',k)}));
 // Alerts, computed by the card. ago: seconds since the last change
-const AL={man:/Manual mode/,isl:/Limit exceeded/,ovr:/Automation paused/,trip:/may have trippedThe Shelly went/,unr:/Shelly unreachable/,bat:/Battery low/,load:/inverter limit/,prot:/own protection/,inact:/Protection inactive/};
+const AL={man:/Manual mode/,isl:/Running on battery/,ovr:/Automation paused/,trip:/may have trippedThe Shelly went/,unr:/Shelly unreachable/,bat:/Battery low/,load:/inverter limit/,prot:/own protection/,inact:/Protection inactive/};
 const only=(...k)=>expect(r=>assert.deepEqual(Object.keys(AL).filter(x=>AL[x].test(r.alerts)),k));
 const ch=(o,ago=600)=>()=>{for(const[k,v]of Object.entries(o)){assert(k in st,k);set(k,v)}for(const k in o)st[k].last_changed=new Date(Date.now()-ago*1e3).toISOString()};
 const S='sensor.ac_grid_state',gone2=ago=>()=>{off();ch({[S]:'unavailable'},ago)()};
@@ -54,6 +54,9 @@ await run('y_man','overview',1100,false,ch({'select.ac_grid_mode':'MANUAL',[S]:'
 await run('y_ovr','overview',1100,false,ch({'select.ac_grid_mode':'OVERRIDE',[S]:'MAN'}),only('ovr'));
 await run('y_isl','overview',1100,false,ch({[S]:'ISL'}),only('isl'));
 await run('y_prot','overview',1100,false,ch({[S]:'ISL','sensor.ac_grid_reason':'Shelly protection'}),only('isl','prot'));
+// The title gives the cause written by the script, and none if there is none
+for(const [n,why,want] of [['th','th 100%',', limit exceeded'],['low','limit lowered',', limit lowered meanwhile'],['prot','Shelly protection',', Shelly protection'],['boot','startup',''],['unk','unknown','']])
+await run('y_why_'+n,'overview',1100,false,ch({[S]:'ISL','sensor.ac_grid_reason':why}),expect(r=>{assert.equal(r.title,'Sockets on battery'+want);assert(r.alerts.includes('Running on battery'+want+'Back to'),r.alerts)}));
 await run('y_bat','overview',1100,false,ch({'switch.inverter_input':'off','sensor.battery_soc':20}),only('bat'));
 await run('y_bat21','overview',1100,false,ch({'switch.inverter_input':'off','sensor.battery_soc':21}),only());
 await run('y_batgrid','overview',1100,false,ch({'sensor.battery_soc':10}),only());

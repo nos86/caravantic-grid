@@ -154,6 +154,14 @@ const STATE_NAMES = {
   MAN: 'MANUAL / OVERRIDE',
 };
 
+// Reasons written by the script that say why the sockets went to battery.
+// The others, such as "startup", only say that the grid relay was already open.
+const ISLAND_CAUSES = {
+  'th 100%': 'limit exceeded',
+  'limit lowered': 'limit lowered meanwhile',
+  'Shelly protection': 'Shelly protection',
+};
+
 // Rough figures, used only where there is no measurement
 const GRID_VOLTAGE = 230;
 const BATTERY_VOLTAGE = 13.4;
@@ -1901,7 +1909,7 @@ class CardView {
       const hint = this.entities.simulated_relays ? 'Move the simulated relays in the diagram. ' : '';
       return ['Manual control', hint + 'The automation does not act.'];
     }
-    if (this.state === 'ISL') return ['Sockets on battery, limit exceeded', this.describeReturn(now)];
+    if (this.state === 'ISL') return ['Sockets on battery' + this.islandCause(), this.describeReturn(now)];
     if (this.state === 'NOCH') {
       return [
         'On grid, charging paused',
@@ -1909,6 +1917,12 @@ class CardView {
       ];
     }
     return ['On grid, battery charging', this.describeMargin(now)];
+  }
+
+  // Why the sockets run on battery, as the end of a title. Empty if the script gives no cause.
+  islandCause() {
+    const cause = ISLAND_CAUSES[this.entity('reason')?.state];
+    return cause ? ', ' + cause : '';
   }
 
   // When the sockets go back to the grid
@@ -1977,7 +1991,7 @@ class CardView {
 
     return {
       manual_mode: is('mode', 'MANUAL'),
-      limit_exceeded: is('state', 'ISL'),
+      on_battery: is('state', 'ISL'),
       override: is('mode', 'OVERRIDE'),
       breaker_tripped: lastHeat >= HOT_BREAKER,
       shelly_unreachable: lastHeat === null,
@@ -2040,8 +2054,8 @@ class CardView {
         text: 'The limit is not protected.',
         actions: backToAuto,
       },
-      limit_exceeded: {
-        title: 'Limit exceeded, running on battery',
+      on_battery: {
+        title: 'Running on battery' + this.islandCause(),
         text: now.returnThresholdKnown
           ? `Back to the grid after ${delay} min below ${threshold} A.`
           : 'Back to the grid when the load drops.',
