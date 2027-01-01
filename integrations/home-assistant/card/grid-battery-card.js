@@ -1,4 +1,5 @@
-// Home Assistant card "grid-battery-card", v1.
+// Home Assistant card "grid-battery-card".
+// Version 0.0.0 (x-release-please-version)
 // Optional: the automation runs in the Shelly without Home Assistant.
 //
 // DRY RUN: the card never commands the real relays. Tapping a relay in the diagram moves only the SIMULATED one.

@@ -1,9 +1,7 @@
 name: test
 on:
-  push:
-    branches: [main]
   pull_request:
-  workflow_call:   # from release.yml
+  workflow_call:   # from release.yml, at every change on main
 permissions:
   contents: read
 jobs:

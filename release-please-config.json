@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "bump-minor-pre-major": true,
+  "initial-version": "0.1.0",
+  "include-component-in-tag": false,
+  "draft": true,
+  "force-tag-creation": true,
+  "pull-request-title-pattern": "chore: release ${version}",
+  "pull-request-header": "Merging this pull request publishes the release. Until then nothing is published, and it updates itself at every change on `main`.",
+  "packages": {
+    ".": {
+      "package-name": "caravantic-grid",
+      "extra-files": [
+        "integrations/home-assistant/card/grid-battery-card.js",
+        "shelly/src/core.js"
+      ]
+    }
+  }
+}

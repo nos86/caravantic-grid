@@ -1,4 +1,5 @@
-// CARAVANTIC GRID CORE v1 - decides when to charge and when to run on battery. One step per second.
+// Version 0.0.0 (x-release-please-version)
+// CARAVANTIC GRID CORE - decides when to charge and when to run on battery. One step per second.
 // Shared by the dry run and the future live module. It never calls the Shelly:
 // it receives measurements and settings, and returns the wanted relay commands in C.cmd.
 // K0 = battery charger, K1 = grid supply to the inverter input (and so to the sockets). true = closed.

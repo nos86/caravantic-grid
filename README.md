@@ -19,7 +19,7 @@ Many campers also carry a battery and an inverter, which could take over during 
 It runs entirely on a **Shelly 2PM**, a small Wi-Fi module with two relays and current measurement. Home Assistant is optional.
 
 > [!WARNING]
-> **v1 does not protect anything yet.** The only program available is a **dry run with simulated relays**: it measures real currents and works out what it would do, but it never moves a relay. The module that drives the real relays [is not written yet](https://github.com/nos86/caravantic-grid/issues/2).
+> **This project does not protect anything yet.** The only program available is a **dry run with simulated relays**: it measures real currents and works out what it would do, but it never moves a relay. The module that drives the real relays [is not written yet](https://github.com/nos86/caravantic-grid/issues/2).
 >
 > This is 230 V equipment. Have an electrician check the wiring, and in particular the neutral and the residual-current device (RCD) while running on battery. This automation does not replace any protective device.
 
@@ -52,19 +52,33 @@ An optional card shows the power flow and changes the settings. From the first r
 ![The card, with sample data. The banner says that the relays are simulated and the hook-up is not protected](integrations/home-assistant/img/overview.png)
 
 > [!IMPORTANT]
-> The card alone does nothing: it needs the script on the Shelly. In v1 the relays are simulated, so **the hook-up is not protected**. [What to install, and in which order](integrations/home-assistant/README.md).
+> The card alone does nothing: it needs the script on the Shelly. For now the relays are simulated, so **the hook-up is not protected**. [What to install, and in which order](integrations/home-assistant/README.md).
 
 ## With and without Home Assistant
 
 | Feature | Shelly only | With Home Assistant |
 |---|---|---|
-| Automation (simulated in v1) | yes | yes, identical |
+| Automation (simulated for now) | yes | yes, identical |
 | Change the limit and settings, pause and resume | from the Shelly web page or by RPC | also from the dashboard |
 | Notice that you moved to another hook-up | **no**: the previous limit stays until you change it | yes, with a GPS tracker: resets to 10 A and asks for the limit |
 | Alerts (battery low, breaker tripped, protection inactive...) | **no**: only the current state and its reason | nine alerts on the dashboard |
 | History | dry run only: last 15 changes and 30 minutes | yes |
 
 The Shelly is powered by the hook-up. When the post has no power the Shelly is off, and nothing in the "Shelly only" column is available.
+
+## Versions
+
+Releases follow [semantic versioning](https://semver.org/). Until there is a stable version they are all `0.x.x`, and **a new minor version may be incompatible** with the one before: read its notes before updating.
+
+The title of each pull request, in [Conventional Commits](https://www.conventionalcommits.org/) form, decides the next version:
+
+| Title | Next version | Example |
+|---|---|---|
+| `fix: ...` | patch | 0.1.0 to 0.1.1 |
+| `feat: ...` | minor | 0.1.1 to 0.2.0 |
+| with `!`, such as `feat!: ...` | minor, never 1.0.0 | 0.2.0 to 0.3.0 |
+
+[release-please](https://github.com/googleapis/release-please) keeps a pull request open with the next version and its notes. Merging it publishes the release. Version 1.0.0 is a deliberate choice: it needs a commit on `main` with `Release-As: 1.0.0` at the end of its message.
 
 ## Status
 
