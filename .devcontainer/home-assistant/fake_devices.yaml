@@ -9,7 +9,7 @@ input_select:
     initial: FULL
   fake_mode:
     name: Mode
-    options: [AUTO, MANUAL, OVERRIDE]
+    options: [AUTO, OVERRIDE, MANUAL]
     initial: AUTO
   fake_relays:
     name: Simulated relays
@@ -247,9 +247,9 @@ template:
       - name: AC grid hook-up limit
         availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
         state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_number.fake_limit')|float(0) }}"
-        min: 2
-        max: 10
-        step: 1
+        min: "{{ state_attr('input_number.fake_limit', 'min') }}"
+        max: "{{ state_attr('input_number.fake_limit', 'max') }}"
+        step: "{{ state_attr('input_number.fake_limit', 'step') }}"
         set_value:
           - action: input_number.set_value
             target: {entity_id: input_number.fake_limit}
@@ -257,9 +257,9 @@ template:
       - name: AC grid return delay
         availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
         state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_number.fake_return_delay')|float(0) }}"
-        min: 11
-        max: 60
-        step: 1
+        min: "{{ state_attr('input_number.fake_return_delay', 'min') }}"
+        max: "{{ state_attr('input_number.fake_return_delay', 'max') }}"
+        step: "{{ state_attr('input_number.fake_return_delay', 'step') }}"
         set_value:
           - action: input_number.set_value
             target: {entity_id: input_number.fake_return_delay}
@@ -267,9 +267,9 @@ template:
       - name: AC grid breaker margin
         availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
         state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_number.fake_margin')|float(0) }}"
-        min: 1.05
-        max: 1.17
-        step: 0.01
+        min: "{{ state_attr('input_number.fake_margin', 'min') }}"
+        max: "{{ state_attr('input_number.fake_margin', 'max') }}"
+        step: "{{ state_attr('input_number.fake_margin', 'step') }}"
         set_value:
           - action: input_number.set_value
             target: {entity_id: input_number.fake_margin}
@@ -277,9 +277,9 @@ template:
       - name: AC grid override duration
         availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
         state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_number.fake_override_duration')|float(0) }}"
-        min: 15
-        max: 480
-        step: 15
+        min: "{{ state_attr('input_number.fake_override_duration', 'min') }}"
+        max: "{{ state_attr('input_number.fake_override_duration', 'max') }}"
+        step: "{{ state_attr('input_number.fake_override_duration', 'step') }}"
         set_value:
           - action: input_number.set_value
             target: {entity_id: input_number.fake_override_duration}
@@ -287,9 +287,9 @@ template:
       - name: AC grid hook-up counter
         availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
         state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_number.fake_counter')|float(0) }}"
-        min: 0
-        max: 99999
-        step: 1
+        min: "{{ state_attr('input_number.fake_counter', 'min') }}"
+        max: "{{ state_attr('input_number.fake_counter', 'max') }}"
+        step: "{{ state_attr('input_number.fake_counter', 'step') }}"
         set_value:
           - action: input_number.set_value
             target: {entity_id: input_number.fake_counter}
@@ -299,7 +299,7 @@ template:
       - name: AC grid mode
         availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
         state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_select.fake_mode') }}"
-        options: "{{ ['AUTO', 'MANUAL', 'OVERRIDE'] }}"
+        options: "{{ state_attr('input_select.fake_mode', 'options') }}"
         select_option:
           - action: input_select.select_option
             target: {entity_id: input_select.fake_mode}
@@ -307,7 +307,7 @@ template:
       - name: AC grid simulated relays
         availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
         state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_select.fake_relays') }}"
-        options: "{{ ['NONE', 'K0', 'K1', 'K0+K1'] }}"
+        options: "{{ state_attr('input_select.fake_relays', 'options') }}"
         select_option:
           - action: input_select.select_option
             target: {entity_id: input_select.fake_relays}

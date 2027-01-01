@@ -50,6 +50,7 @@ Turn **Script running** off to choose the values under **Result** by hand. Turni
 ## Tests of the repository
 
 ```sh
-shelly/test.sh
+shelly/test.sh                  # also: script, configuration and components.json agree
+node .devcontainer/check.mjs    # this test bench, the package and the card still match the script
 node integrations/home-assistant/test/card.js
 ```

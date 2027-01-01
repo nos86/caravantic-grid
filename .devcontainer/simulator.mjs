@@ -1,17 +1,8 @@
 // Runs the script of shelly/ on a simulated Shelly 2PM, whose relays, measurements and virtual components
 // are the "fake_" helpers of the test Home Assistant. The script has no access to anything else.
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
 import { login, onboarding, sleep } from './ha.mjs';
+import { VC, boot } from './virtual-shelly.mjs';
 
-// Virtual component of the Shelly: helper that plays its part
-const VC = {
-  'number:200': 'input_number.fake_limit', 'number:201': 'input_number.fake_return_delay',
-  'number:202': 'input_number.fake_margin', 'number:203': 'input_number.fake_override_duration',
-  'number:204': 'input_number.fake_heat', 'number:205': 'input_number.fake_counter',
-  'enum:200': 'input_select.fake_mode', 'enum:201': 'input_select.fake_state', 'enum:202': 'input_select.fake_relays',
-  'text:200': 'input_text.fake_reason',
-};
 const OTHERS = ['input_boolean.fake_script', 'input_boolean.fake_k0', 'input_boolean.fake_k1', 'input_select.fake_speed',
   'input_select.fake_shelly_readings', 'input_number.fake_charger_current', 'input_number.fake_sockets_power'];
 const USED = [...Object.values(VC), ...OTHERS];
@@ -38,36 +29,6 @@ function send(call) {
     sent[id] = now[id];
     call(domain, select ? 'select_option' : 'set_value', { entity_id: id, [select ? 'option' : 'value']: now[id] });
   }
-}
-
-// Same API as in shelly/test/simulated-shelly.js. Anything else the script calls raises an error.
-function boot() {
-  const shelly = path => readFileSync(new URL('../shelly/' + path, import.meta.url), 'utf8');
-  const start = Date.now();
-  let uptime = 0, tick;
-  const amps = () => now['input_number.fake_sockets_power'] / 230;
-  const relay = i => {
-    const output = on('input_boolean.fake_k' + i);
-    return { output, current: !output ? 0 : i ? amps() : now['input_number.fake_charger_current'], temperature: { tC: 55 } };
-  };
-  const context = vm.createContext({
-    print: s => console.log(s),
-    Virtual: { getHandle: k => (k in VC ? { getValue: () => now[VC[k]], setValue: v => { now[VC[k]] = v; } } : null) },
-    Timer: { set: (ms, repeat, f) => { tick = f; } },
-    HTTPServer: { registerEndpoint() {} },
-    Script: { storage: { getItem: k => flash[k] ?? null, setItem: (k, v) => { flash[k] = v; } } },
-    Shelly: {
-      getUptimeMs: () => uptime,
-      getComponentStatus: (k, i) => (k === 'sys' ? { unixtime: Math.floor((start + uptime) / 1000), ram_free: 150000 } : relay(i)),
-      call(method, params, done) {
-        if (method !== 'HTTP.GET') throw new Error('Unexpected call: ' + method);
-        done({ code: 200, body: JSON.stringify({ current: amps() }) }, 0);   // the EM Mini on the inverter output
-      },
-    },
-  });
-  vm.runInContext(['src/core.js', 'config.example.js', 'src/dry-run.js'].map(shelly).join('\n'), context);
-  console.log('Script started');
-  return () => { uptime += 1000; tick(); };
 }
 
 async function session() {
@@ -99,7 +60,7 @@ async function session() {
     // Off: script stopped, or Shelly without power. Then it starts again from zero, with the files as they are now.
     if (!on('input_boolean.fake_script') || now['input_select.fake_shelly_readings'] === 'unavailable') { script = null; return; }
     try {
-      if (!script) { script = boot(); due = 1; }
+      if (!script) { script = boot(now, flash); due = 1; }
       for (due += parseInt(now['input_select.fake_speed']) / 10; due >= 1; due--) script();
       send((domain, service, service_data) => say({ type: 'call_service', domain, service, service_data }));
     } catch (e) {
