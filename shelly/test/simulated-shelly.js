@@ -2,7 +2,7 @@
 // Usage: node simulated-shelly.js caravantic-dry-run.shelly.js data/consumption.csv
 const fs=require("fs"),vm=require("vm"),assert=require("assert");
 const src=fs.readFileSync(process.argv[2],"utf8"),csv=fs.readFileSync(process.argv[3],"utf8");
-function world(o={}){const w={t:0,real:[true,true],err:[],emOk:true,il:()=>0.5,store:o.store||{},vc:o.bare?{}:Object.assign({"number:200":6,"number:201":15,"number:202":1.05,"number:203":120,"enum:200":"AUTO","enum:201":"START","number:204":0,"text:200":"","enum:202":"NONE"},o.vc),set:{},ep:{},calls:{},prints:[],after:[],ms:1000,L:0};
+function world(o={}){const w={t:0,real:[true,true],err:[],emOk:true,il:()=>0.5,store:o.store||{},kvs:o.kvs||{"caravantic-em-mini":"192.0.2.10","caravantic-charger-amps":1.45},vc:o.bare?{}:Object.assign({"number:200":6,"number:201":15,"number:202":1.05,"number:203":120,"enum:200":"AUTO","enum:201":"START","number:204":0,"text:200":"","enum:202":"NONE"},o.vc),set:{},ep:{},calls:{},prints:[],after:[],ms:1000,L:0};
  const g={print:s=>w.prints.push(s),JSON,Math,
  Virtual:{getHandle:k=>k in w.vc?{getValue:()=>w.vc[k],setValue:v=>{assert(["enum:200","enum:201","number:204","text:200","enum:202"].includes(k),"FORBIDDEN WRITE "+k);w.set[k]=(w.set[k]||0)+1;w.after.push([k,v])}}:null},
  Timer:{set:(ms,rep,f)=>{assert.equal(ms,1000);w.tick=f}},
@@ -10,7 +10,9 @@ function world(o={}){const w={t:0,real:[true,true],err:[],emOk:true,il:()=>0.5,s
  Script:{storage:{getItem:k=>k in w.store?w.store[k]:null,setItem:(k,v)=>{assert(v.length<=1024&&k.length<=16);w.store[k]=v;w.writes=(w.writes||0)+1}}},
  Shelly:{getUptimeMs:()=>w.ms,getComponentStatus:(k,i)=>k==="sys"?{unixtime:1798630000+w.t,ram_free:150000}:
    {output:w.real[i],current:w.real[i]?(i?w.il():1.42):0,errors:i&&w.err.length?w.err:undefined,temperature:{tC:60}},
-  call:(m,p,cb)=>{w.calls[m]=(w.calls[m]||0)+1;assert.equal(m,"HTTP.GET","FORBIDDEN CALL "+m);
+  call:(m,p,cb)=>{if(m==="KVS.Get")return p.key in w.kvs?cb({etag:"x",value:w.kvs[p.key]},0):cb(null,-105,"not found");
+   if(m==="KVS.Set"){assert.equal(p.key,"caravantic-script");assert(typeof p.value==="string"&&p.value.length<=253&&p.key.length<=42);w.kvs[p.key]=p.value;w.kvsWrites=(w.kvsWrites||0)+1;return}
+   w.calls[m]=(w.calls[m]||0)+1;assert.equal(m,"HTTP.GET","FORBIDDEN CALL "+m);assert.equal(p.url,"http://192.0.2.10/rpc/EM1.GetStatus?id=0");
    w.emOk?cb({code:200,body:JSON.stringify({current:w.il(),act_power:0})},0):cb(null,-104,"timeout")}}};
  w.c=vm.createContext(g);vm.runInContext(src,w.c);w.eval=s=>vm.runInContext(s,w.c);
  w.run=(n,dt=1000)=>{for(let i=0;i<n;i++){w.t++;w.ms+=dt;w.tick();for(const [k,v] of w.after)w.vc[k]=v;w.after=[]}};
@@ -43,7 +45,11 @@ T("startup at 10 A, then 4 A at low load: stays on grid",()=>{const w=world({vc:
 T("limit lowered in ISLAND: stays on battery and the count restarts",()=>{const w=world({vc:{"number:200":4}});w.il=()=>9;w.run(1200);assert.equal(w.st(),"ISL AUTO");w.il=()=>.5;w.run(600);w.vc["number:200"]=2;w.run(3);assert.equal(w.st(),"ISL AUTO");assert.equal(w.vc["text:200"],"limit lowered");w.run(880);assert.equal(w.st(),"ISL AUTO");w.run(25);assert.equal(w.st(),"FULL AUTO")});
 T("limit raised in ISLAND: immediate return",()=>{const w=world({vc:{"number:200":4}});w.il=()=>9;w.run(1200);w.il=()=>.5;w.run(60);assert.equal(w.st(),"ISL AUTO");w.vc["number:200"]=6;w.run(3);assert.equal(w.st(),"FULL AUTO")});
 T("real overload, then a lower limit: measured heat still counts",()=>{const w=world({vc:{"number:200":10}});w.il=()=>7;w.run(900);assert.equal(w.st().slice(0,4),"FULL");w.vc["number:200"]=4;w.run(3);assert.equal(w.st(),"ISL AUTO")});
-T("no EM Mini configured: no HTTP calls, return after one hour",()=>{const w=world();w.eval("EM_URL=null;setParams({L:4})");w.il=()=>9;w.run(900);assert.equal(w.st(),"ISL AUTO");w.il=()=>.5;w.run(3700);assert.notEqual(w.st(),"ISL AUTO");assert.deepEqual(w.calls,{})});
+T("installation from the KVS, status written once",()=>{const w=world({kvs:{"caravantic-em-mini":"192.0.2.10","caravantic-charger-amps":"2.5"}});assert.equal(w.eval("I_CHG"),2.5);
+ assert.deepEqual(JSON.parse(w.kvs["caravantic-script"]),{version:"dev",missing:[]});assert.equal(w.kvsWrites,1);assert(!w.get("log").includes("MISSING"));const z=world({kvs:w.kvs});assert.equal(z.kvsWrites,undefined)});
+T("values missing or wrong in the KVS: reported, the script runs",()=>{for(const kvs of [{},{"caravantic-em-mini":"http://192.0.2.10/","caravantic-charger-amps":"1,45"},{"caravantic-em-mini":"","caravantic-charger-amps":0},{"caravantic-em-mini":5,"caravantic-charger-amps":null}]){
+ const w=world({kvs});w.run(5);assert.equal(w.st(),"FULL AUTO");assert.equal(w.eval("I_CHG"),1.45);assert.deepEqual(w.calls,{});assert.deepEqual(JSON.parse(w.kvs["caravantic-script"]).missing,["caravantic-em-mini","caravantic-charger-amps"]);assert(w.get("log").includes("MISSING IN THE KVS"))}});
+T("no EM Mini (\"none\"): no HTTP calls, return after one hour",()=>{const w=world({kvs:{"caravantic-em-mini":"none","caravantic-charger-amps":1.45}});assert.deepEqual(JSON.parse(w.kvs["caravantic-script"]).missing,[]);w.eval("setParams({L:4})");w.il=()=>9;w.run(900);assert.equal(w.st(),"ISL AUTO");w.il=()=>.5;w.run(3700);assert.notEqual(w.st(),"ISL AUTO");assert.deepEqual(w.calls,{})});
 // real consumption of a camper over 30 hours: minutes from the start
 const D={};for(const r of csv.trim().split("\n").slice(1)){const [k,...v]=r.split(",").map(Number);D[k]=v}
 console.log("minutes of real consumption:",Object.keys(D).length);

@@ -22,7 +22,7 @@ The Marketplace is the community store built into Home Assistant since 2026.11. 
 | Shelly script and virtual components | no, see [the installation guide](../../docs/installation.md) |
 | Dashboard with your own entities | no, step 2 |
 
-Releases cover the whole project, so a card update may contain only changes to the Shelly script. **Updating the card never updates the script on the Shelly.**
+Releases cover the whole project, so a card update may contain only changes to the Shelly script. **Updating the card never updates the script on the Shelly.** The card warns you if the script is too old for it, and the technical view shows both versions.
 
 ## Installation
 
@@ -90,6 +90,8 @@ The card works them out from the entities you choose. There is nothing else to i
 | Load close to the inverter limit | no grid and more than `high_load_power` from the inverter for `high_load_delay`. Off until you [set it](#high-load-alert) |
 | Shelly protection | the script stopped the grid because the Shelly opened K1 by itself. Not seen in MANUAL or OVERRIDE |
 | Protection inactive | script stopped, or starting, for 2 minutes |
+| Script too old | the script is older than the card needs, or from before versions existed |
+| Script not configured | the address of the EM Mini or the current of the charger is [missing in the Shelly](../../docs/installation.md#3-describe-your-installation) |
 
 "No grid" means state `ISL`, the relay K1 open, or the Shelly offline.
 
@@ -99,6 +101,7 @@ The card works them out from the entities you choose. There is nothing else to i
 - **If the Wi-Fi fails while the breaker is hot, the card says that it may have tripped.** From Home Assistant the two cases look the same.
 - The last breaker heat comes from the [history](https://www.home-assistant.io/integrations/recorder/), kept for 10 days by default. If you exclude `breaker_heat` from it, or the Shelly turns off before sending its last value, this alert is less reliable.
 - The 2 minutes use the clock of the device that shows the card. If it runs fast, they end early.
+- The two alerts on the script need a Home Assistant with the action [`shelly.get_kvs_value`](https://www.home-assistant.io/actions/shelly.get_kvs_value/), and `state` must belong to the Shelly. Otherwise they do not appear.
 - An alert whose entity is not defined, or is unknown, does not appear.
 
 ### High load alert

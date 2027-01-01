@@ -12,13 +12,14 @@ export const VC = {
 };
 
 // Same files and order as shelly/build.sh: check.mjs compares the two
-export const source = () => ['src/core.js', 'config.example.js', 'src/dry-run.js']
+export const source = () => ['src/core.js', 'src/dry-run.js']
   .map(path => readFileSync(new URL('../shelly/' + path, import.meta.url), 'utf8')).join('');
 
 // Same API as in shelly/test/simulated-shelly.js. Anything else the script calls raises an error.
 // now: value of each helper. flash: Script.storage, which survives a restart. Returns the function that runs one second.
 export function boot(now, flash, print = console.log) {
   const start = Date.now();
+  const kvs = { 'caravantic-em-mini': '192.0.2.10', 'caravantic-charger-amps': 1.45 };
   let uptime = 0, tick;
   const amps = () => now['input_number.fake_sockets_power'] / 230;
   const relay = i => {
@@ -35,6 +36,8 @@ export function boot(now, flash, print = console.log) {
       getUptimeMs: () => uptime,
       getComponentStatus: (k, i) => (k === 'sys' ? { unixtime: Math.floor((start + uptime) / 1000), ram_free: 150000 } : relay(i)),
       call(method, params, done) {
+        if (method === 'KVS.Get') return params.key in kvs ? done({ value: kvs[params.key] }, 0) : done(null, -105);
+        if (method === 'KVS.Set') return void (kvs[params.key] = params.value);
         if (method !== 'HTTP.GET') throw new Error('Unexpected call: ' + method);
         done({ code: 200, body: JSON.stringify({ current: amps() }) }, 0);   // the EM Mini on the inverter output
       },

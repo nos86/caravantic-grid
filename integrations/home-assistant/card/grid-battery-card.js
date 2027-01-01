@@ -170,6 +170,13 @@ const BATTERY_LOW = 20; // %
 const HIGH_LOAD_DELAY = 10; // seconds, unless the configuration has high_load_delay
 const OFFLINE_DELAY = 120; // seconds
 const START_DELAY = 120; // seconds
+
+const VERSION = 'dev'; // release/build.sh writes the version of the release
+// Oldest script that works with this card. Raise it when the card needs something new from the script.
+const MINIMUM_SCRIPT = '0.1.0';
+const SCRIPT_KEY = 'caravantic-script'; // in the Shelly KVS, written by the script: see shelly/src/dry-run.js
+const SCRIPT_RETRY = 5 * 60 * 1000; // ms, while something is wrong
+const SCRIPT_START = 5 * 1000; // ms, the time to write its version
 const HOT_BREAKER = 0.8; // the heat at which charging stops
 const HOUR = 60 * 60 * 1000; // ms
 const LAST_HEAT_PERIODS = [HOUR, 24 * HOUR, 240 * HOUR]; // by default Home Assistant keeps 10 days
@@ -1195,6 +1202,11 @@ function setBar(element, fraction, level = '') {
   element.style.setProperty('--fill', clamp(fraction, 0, 1));
 }
 
+// For versions such as 0.10.2
+function isOlder(version, minimum) {
+  return version.localeCompare(minimum, 'en', { numeric: true }) < 0;
+}
+
 function formatDuration(seconds) {
   const total = Math.max(1, Math.ceil(seconds / 60));
   if (total < 60) return total + ' min';
@@ -1486,6 +1498,8 @@ class CardView {
 
     this.heldConditions = {}; // see secondsHeld
     this.lastHeat = {}; // see lastHeatBeforeOffline
+    this.script = null; // version and missing values of the script, see readScript
+    this.scriptRead = {};
     this.shownAlerts = '';
     this.shownMissing = '';
     this.heatHistory = [];
@@ -1730,6 +1744,7 @@ class CardView {
   update() {
     this.updateMissingEntities();
     this.readShelly();
+    this.readScript();
     const now = this.measure();
     this.updateRealRelays();
     this.updateStatus(now);
@@ -1966,6 +1981,56 @@ class CardView {
     return (Date.now() - start) / 1000;
   }
 
+  // ---- Version and configuration of the script
+
+  // Reads them when the card opens, when the Shelly or the script comes back, and again while something is wrong
+  readScript() {
+    const { _hass: hass } = this.host;
+    const device = hass.entities?.[this.entities.state]?.device_id;
+    if (!this.connected) this.scriptRead.offline = this.entity('state')?.last_changed;
+    if (!this.connected || !device || !hass.services?.shelly?.get_kvs_value) return;
+
+    const started = `${device} ${this.scriptRead.offline || 0} ${this.entity('script')?.last_changed}`;
+    const first = !this.scriptRead.started && !this.scriptRead.offline;
+    if (this.scriptRead.started !== started) {
+      this.scriptRead.started = started;
+      this.scriptRead.next = first ? 0 : Date.now() + SCRIPT_START;
+    }
+    if (Date.now() < this.scriptRead.next) return;
+    this.scriptRead.next = Infinity;
+    this.loadScript(device)
+      .catch((error) => {
+        // Only this error says that the key is not there: a script from before the versions
+        if (error.translation_key === 'rpc_call_error') return { version: null, missing: [] };
+        console.warn('grid-battery-card script', error.message);
+        return null; // unknown: no alert
+      })
+      .then((script) => {
+        this.script = script;
+        const wrong = !script || this.scriptIsOld() || script.missing.length;
+        if (wrong) this.scriptRead.next = Math.min(this.scriptRead.next, Date.now() + SCRIPT_RETRY);
+        if (this.running) this.update();
+      });
+  }
+
+  async loadScript(device) {
+    const { response } = await this.host._hass.callWS({
+      type: 'call_service',
+      domain: 'shelly',
+      service: 'get_kvs_value',
+      service_data: { device_id: device, key: SCRIPT_KEY },
+      return_response: true,
+    });
+    const { version, missing } = response.value;
+    return { version: typeof version === 'string' ? version : null, missing: [].concat(missing || []).map(String) };
+  }
+
+  // A script built by hand is "dev": nothing to compare
+  scriptIsOld() {
+    if (!this.script || this.script.version === 'dev') return false;
+    return !this.script.version || isOlder(this.script.version, MINIMUM_SCRIPT);
+  }
+
   // Which alerts are on, by key
   evaluateAlerts() {
     const is = (key, value) => this.entity(key)?.state === value;
@@ -1994,6 +2059,8 @@ class CardView {
       battery_low: onBattery && this.number('battery_charge', 100) <= BATTERY_LOW,
       high_load: highLoadSeconds >= this.highLoadDelay && highLoad,
       shelly_protection: is('state', 'ISL') && is('reason', 'Shelly protection'),
+      script_old: this.connected && this.scriptIsOld(),
+      script_not_configured: this.connected && this.script?.missing.length > 0,
       protection_inactive: this.secondsHeld('inactive', !!inactiveSince, inactiveSince) >= START_DELAY,
     };
   }
@@ -2090,6 +2157,14 @@ class CardView {
         title: 'The Shelly opened K1 for its own protection',
         text: 'Check temperature and load.',
         danger: true,
+      },
+      script_old: {
+        title: 'The script on the Shelly is too old for this card',
+        text: `It is ${this.script?.version || 'without a version'}, the card needs ${MINIMUM_SCRIPT} or later. Install the one of the latest release.`,
+      },
+      script_not_configured: {
+        title: 'The script on the Shelly is not configured',
+        text: `Missing or wrong in the Shelly KVS: ${this.script?.missing.join(', ')}. Correct it, then restart the script.`,
       },
       protection_inactive: {
         title: 'Protection inactive',
@@ -2467,6 +2542,7 @@ class CardView {
       return connected ? 'connected' : 'unreachable';
     };
     const known = (key, text) => (this.isKnown(key) ? text : 'n/a');
+    const scriptVersion = this.script ? this.script.version || 'unknown, old' : 'n/a';
     this.showRows(this.$('connection-rows'), [
       [entities.state, 'Shelly 2PM', deviceText(now.shellyMissing, this.connected)],
       [
@@ -2484,6 +2560,7 @@ class CardView {
         '2PM temperature',
         known('shelly_temperature', this.format(this.number('shelly_temperature'), 1) + ' °C'),
       ],
+      [this.script, 'Version, script / card', this.ifConnected(scriptVersion) + ' / ' + VERSION],
     ]);
   }
 

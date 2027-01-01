@@ -4,13 +4,11 @@
 |---|---|
 | `src/core.js` | The logic, one step per second. It never calls the Shelly: it receives measurements and returns the wanted commands. The live module will use the same file |
 | `src/dry-run.js` | Real measurements, **simulated** relays, log. No command to the relays |
-| `config.example.js` | Values of your installation. Copy it to `config.js`, which git ignores |
 | `components.json` | The virtual components to create on the Shelly |
 | `build.sh` | Joins the files into `dist/`, readable and minified, and stops if it finds a relay command |
 | `test.sh` | Off-device tests: only `node` with `npm` and `python3` are needed |
 
 ```sh
-cp config.example.js config.js   # then adapt it
 ./build.sh                       # creates dist/caravantic-dry-run.min.js, to paste into the Shelly
 ./test.sh                        # optional: ./test.sh 40 for 40 simulated days
 ```
