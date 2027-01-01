@@ -59,24 +59,24 @@ Edit the card on the dashboard and choose them from the lists, grouped by device
 | defined, but unavailable or unknown | its part stays, with `n/a` |
 | defined, but not in Home Assistant | the same, and the card lists it: a wrong name, or an entity still disabled |
 
-- `st`, the state of the Shelly, is the only one that is always needed. Without it the card asks for it, because it cannot say anything about the hook-up.
+- `state`, the state of the Shelly, is the only one that is always needed. Without it the card asks for it, because it cannot say anything about the hook-up.
 - Current or power is enough to see whether a part is active: without the power entity, icons and lines follow the current. The missing number is not estimated.
-- The 12 V loads are calculated, so they need `bw` and `bv`.
+- The 12 V loads are calculated, so they need `battery_power` and `battery_voltage`.
 - **Leave out only what you really do not have.** The 12 V loads count a source that is not defined as zero.
 
 In YAML they go under the `entities` key:
 
 | Keys | Meaning |
 |---|---|
-| `st` `th` `why` `mode` `L` `N` `K` `TO` `site` `relays` | Shelly virtual components |
-| `setL` | limit, through the helper that also saves the position. If not defined, the card writes to `L`, and the position is not saved |
-| `script` `k0` `k1` `temp` | script, real relays (read only), temperature |
-| `i0` `i1` `w0` `w1` `gw` | current and power of the two channels, total power from the post |
-| `il` `wl` | current and power at the inverter output |
-| `soc` `ba` `bw` `bv` | battery: charge, current, power, voltage |
-| `dc` `sa` `sw` `aa` `aw` | charger output, solar, alternator |
-| `gps` `mem` | current position and saved positions |
-| `al1` to `al9` | the nine [alerts](#alerts) |
+| `state` `breaker_heat` `reason` `mode` `hook_up_limit` `return_delay` `breaker_margin` `override_duration` `hook_up_counter` `simulated_relays` | Shelly virtual components |
+| `limit_helper` | limit, through the helper that also saves the position. If not defined, the card writes to `hook_up_limit`, and the position is not saved |
+| `script` `charger_relay` `sockets_relay` `shelly_temperature` | script, real relays (read only), temperature |
+| `charger_current` `inverter_input_current` `charger_power` `inverter_input_power` `hook_up_power` | current and power of the two channels, total power from the post |
+| `inverter_output_current` `inverter_output_power` | current and power at the inverter output |
+| `battery_charge` `battery_current` `battery_power` `battery_voltage` | battery: charge, current, power, voltage |
+| `charger_output_current` `solar_current` `solar_power` `alternator_current` `alternator_power` | charger output, solar, alternator |
+| `current_position` `saved_positions` | current position and saved positions |
+| `alert_new_hook_up` `alert_manual_mode` `alert_limit_exceeded` `alert_override` `alert_breaker_tripped` `alert_battery_low` `alert_high_load` `alert_shelly_protection` `alert_protection_inactive` | the nine [alerts](#alerts), in order |
 
 ## How it detects a new hook-up
 

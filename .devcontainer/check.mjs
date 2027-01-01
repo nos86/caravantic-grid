@@ -36,11 +36,11 @@ const limit = helpers.match(/- name: Grid limit\n(?: {8}.*\n)+/)[0];
 for (const k of ['min', 'max']) assert.equal(Number(field(limit, k)), components['number:200'][k], `Grid limit in the package: ${k}`);
 const card = vm.runInNewContext(read('integrations/home-assistant/card/grid-battery-card.js')
   + ';({ STEPPERS, DEFAULT_SETTINGS, SIMULATED_RELAYS })', { HTMLElement: class {}, customElements: { get() {}, define() {} }, window: {} });
-for (const [key, id] of [['N', 'number:201'], ['TO', 'number:203']]) {
+for (const [key, id] of [['return_delay', 'number:201'], ['override_duration', 'number:203']]) {
   for (const k of ['min', 'max']) assert.equal(card.STEPPERS[key][k], components[id][k], `${key} in the card: ${k}`);
 }
 const initial = id => components[id].default_value;
-assert.deepEqual({ ...card.DEFAULT_SETTINGS }, { K: initial('number:202'), N: initial('number:201'), TO: initial('number:203') }, '"Restore defaults" in the card');
+assert.deepEqual({ ...card.DEFAULT_SETTINGS }, { breaker_margin: initial('number:202'), return_delay: initial('number:201'), override_duration: initial('number:203') }, '"Restore defaults" in the card');
 assert.deepEqual([...card.SIMULATED_RELAYS], components['enum:202'].options, 'simulated relays in the card');
 console.log('ok  the package and the card have the same limits, defaults and options');
 

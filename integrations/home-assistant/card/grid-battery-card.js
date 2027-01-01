@@ -20,53 +20,53 @@
 // An entity that is not in the configuration is not installed: its part of the card is not drawn.
 const USUAL_ENTITIES = {
   // Shelly: state and settings
-  st: 'sensor.ac_grid_state',
-  th: 'sensor.ac_grid_breaker_heat',
-  why: 'sensor.ac_grid_reason',
+  state: 'sensor.ac_grid_state',
+  breaker_heat: 'sensor.ac_grid_breaker_heat',
+  reason: 'sensor.ac_grid_reason',
   mode: 'select.ac_grid_mode',
-  L: 'number.ac_grid_hook_up_limit',
-  setL: 'number.grid_limit',
-  N: 'number.ac_grid_return_delay',
-  K: 'number.ac_grid_breaker_margin',
-  TO: 'number.ac_grid_override_duration',
-  site: 'number.ac_grid_hook_up_counter',
+  hook_up_limit: 'number.ac_grid_hook_up_limit',
+  limit_helper: 'number.grid_limit',
+  return_delay: 'number.ac_grid_return_delay',
+  breaker_margin: 'number.ac_grid_breaker_margin',
+  override_duration: 'number.ac_grid_override_duration',
+  hook_up_counter: 'number.ac_grid_hook_up_counter',
   script: 'switch.ac_grid_dry_run',
-  relays: 'select.ac_grid_simulated_relays',
+  simulated_relays: 'select.ac_grid_simulated_relays',
   // Shelly: relays and measurements
-  k0: 'switch.battery_charger',
-  k1: 'switch.inverter_input',
-  i0: 'sensor.battery_charger_current',
-  i1: 'sensor.inverter_input_current',
-  w0: 'sensor.battery_charger_power',
-  w1: 'sensor.inverter_input_power',
-  gw: 'sensor.grid_power',
+  charger_relay: 'switch.battery_charger',
+  sockets_relay: 'switch.inverter_input',
+  charger_current: 'sensor.battery_charger_current',
+  inverter_input_current: 'sensor.inverter_input_current',
+  charger_power: 'sensor.battery_charger_power',
+  inverter_input_power: 'sensor.inverter_input_power',
+  hook_up_power: 'sensor.grid_power',
   // Inverter, temperature, charger output
-  il: 'sensor.inverter_output_current',
-  wl: 'sensor.inverter_output_power',
-  temp: 'sensor.shelly_2pm_temperature',
-  dc: 'sensor.battery_charger_dc_current',
+  inverter_output_current: 'sensor.inverter_output_current',
+  inverter_output_power: 'sensor.inverter_output_power',
+  shelly_temperature: 'sensor.shelly_2pm_temperature',
+  charger_output_current: 'sensor.battery_charger_dc_current',
   // Solar, alternator, battery
-  sa: 'sensor.solar_current',
-  sw: 'sensor.solar_power',
-  aa: 'sensor.alternator_current',
-  aw: 'sensor.alternator_power',
-  ba: 'sensor.battery_current',
-  bw: 'sensor.battery_power',
-  bv: 'sensor.battery_voltage',
-  soc: 'sensor.battery_soc',
+  solar_current: 'sensor.solar_current',
+  solar_power: 'sensor.solar_power',
+  alternator_current: 'sensor.alternator_current',
+  alternator_power: 'sensor.alternator_power',
+  battery_current: 'sensor.battery_current',
+  battery_power: 'sensor.battery_power',
+  battery_voltage: 'sensor.battery_voltage',
+  battery_charge: 'sensor.battery_soc',
   // Helpers: position
-  gps: 'sensor.grid_last_position',
-  mem: 'sensor.grid_memory',
+  current_position: 'sensor.grid_last_position',
+  saved_positions: 'sensor.grid_memory',
   // The nine alerts
-  al1: 'binary_sensor.grid_alert_1_new_hook_up',
-  al2: 'binary_sensor.grid_alert_2_manual_mode',
-  al3: 'binary_sensor.grid_alert_3_limit_exceeded',
-  al4: 'binary_sensor.grid_alert_4_override',
-  al5: 'binary_sensor.grid_alert_5_breaker_tripped',
-  al6: 'binary_sensor.grid_alert_6_battery_low',
-  al7: 'binary_sensor.grid_alert_7_high_load_on_battery',
-  al8: 'binary_sensor.grid_alert_8_shelly_protection',
-  al9: 'binary_sensor.grid_alert_9_protection_inactive',
+  alert_new_hook_up: 'binary_sensor.grid_alert_1_new_hook_up',
+  alert_manual_mode: 'binary_sensor.grid_alert_2_manual_mode',
+  alert_limit_exceeded: 'binary_sensor.grid_alert_3_limit_exceeded',
+  alert_override: 'binary_sensor.grid_alert_4_override',
+  alert_breaker_tripped: 'binary_sensor.grid_alert_5_breaker_tripped',
+  alert_battery_low: 'binary_sensor.grid_alert_6_battery_low',
+  alert_high_load: 'binary_sensor.grid_alert_7_high_load_on_battery',
+  alert_shelly_protection: 'binary_sensor.grid_alert_8_shelly_protection',
+  alert_protection_inactive: 'binary_sensor.grid_alert_9_protection_inactive',
 };
 
 // Settings form of the card. Each entity is [key, domain, label].
@@ -77,17 +77,17 @@ const SETTINGS_GROUPS = [
     icon: 'mdi:chip',
     expanded: true,
     entities: [
-      ['st', 'sensor', 'State'],
-      ['th', 'sensor', 'Estimated breaker heat'],
-      ['why', 'sensor', 'Reason for the state'],
+      ['state', 'sensor', 'State'],
+      ['breaker_heat', 'sensor', 'Estimated breaker heat'],
+      ['reason', 'sensor', 'Reason for the state'],
       ['mode', 'select', 'Mode'],
-      ['L', 'number', 'Hook-up limit'],
-      ['N', 'number', 'Return delay'],
-      ['K', 'number', 'Breaker margin'],
-      ['TO', 'number', 'Override duration'],
-      ['site', 'number', 'Hook-up counter'],
+      ['hook_up_limit', 'number', 'Hook-up limit'],
+      ['return_delay', 'number', 'Return delay'],
+      ['breaker_margin', 'number', 'Breaker margin'],
+      ['override_duration', 'number', 'Override duration'],
+      ['hook_up_counter', 'number', 'Hook-up counter'],
       ['script', 'switch', 'Script running'],
-      ['relays', 'select', 'Simulated relays'],
+      ['simulated_relays', 'select', 'Simulated relays'],
     ],
   },
   {
@@ -95,14 +95,14 @@ const SETTINGS_GROUPS = [
     icon: 'mdi:electric-switch',
     expanded: false,
     entities: [
-      ['k0', 'switch', 'Real relay K0, battery charger (only read)'],
-      ['k1', 'switch', 'Real relay K1, grid to sockets (only read)'],
-      ['i0', 'sensor', 'Charger current'],
-      ['w0', 'sensor', 'Charger power'],
-      ['i1', 'sensor', 'Inverter input current'],
-      ['w1', 'sensor', 'Inverter input power'],
-      ['gw', 'sensor', 'Total power from the hook-up'],
-      ['temp', 'sensor', 'Shelly temperature'],
+      ['charger_relay', 'switch', 'Real relay K0, battery charger (only read)'],
+      ['sockets_relay', 'switch', 'Real relay K1, grid to sockets (only read)'],
+      ['charger_current', 'sensor', 'Charger current'],
+      ['charger_power', 'sensor', 'Charger power'],
+      ['inverter_input_current', 'sensor', 'Inverter input current'],
+      ['inverter_input_power', 'sensor', 'Inverter input power'],
+      ['hook_up_power', 'sensor', 'Total power from the hook-up'],
+      ['shelly_temperature', 'sensor', 'Shelly temperature'],
     ],
   },
   {
@@ -110,13 +110,13 @@ const SETTINGS_GROUPS = [
     icon: 'mdi:battery',
     expanded: false,
     entities: [
-      ['il', 'sensor', 'Inverter output current'],
-      ['wl', 'sensor', 'Inverter output power'],
-      ['soc', 'sensor', 'Battery charge'],
-      ['ba', 'sensor', 'Battery current'],
-      ['bw', 'sensor', 'Battery power'],
-      ['bv', 'sensor', 'Battery voltage'],
-      ['dc', 'sensor', 'Charger output current (DC)'],
+      ['inverter_output_current', 'sensor', 'Inverter output current'],
+      ['inverter_output_power', 'sensor', 'Inverter output power'],
+      ['battery_charge', 'sensor', 'Battery charge'],
+      ['battery_current', 'sensor', 'Battery current'],
+      ['battery_power', 'sensor', 'Battery power'],
+      ['battery_voltage', 'sensor', 'Battery voltage'],
+      ['charger_output_current', 'sensor', 'Charger output current (DC)'],
     ],
   },
   {
@@ -124,10 +124,10 @@ const SETTINGS_GROUPS = [
     icon: 'mdi:solar-power',
     expanded: false,
     entities: [
-      ['sa', 'sensor', 'Solar current'],
-      ['sw', 'sensor', 'Solar power'],
-      ['aa', 'sensor', 'Alternator current'],
-      ['aw', 'sensor', 'Alternator power'],
+      ['solar_current', 'sensor', 'Solar current'],
+      ['solar_power', 'sensor', 'Solar power'],
+      ['alternator_current', 'sensor', 'Alternator current'],
+      ['alternator_power', 'sensor', 'Alternator power'],
     ],
   },
   {
@@ -135,9 +135,9 @@ const SETTINGS_GROUPS = [
     icon: 'mdi:map-marker',
     expanded: false,
     entities: [
-      ['setL', 'number', 'Limit helper, also saves the position'],
-      ['gps', 'sensor', 'Current position'],
-      ['mem', 'sensor', 'Saved positions'],
+      ['limit_helper', 'number', 'Limit helper, also saves the position'],
+      ['current_position', 'sensor', 'Current position'],
+      ['saved_positions', 'sensor', 'Saved positions'],
     ],
   },
   {
@@ -145,15 +145,15 @@ const SETTINGS_GROUPS = [
     icon: 'mdi:alert',
     expanded: false,
     entities: [
-      ['al1', 'binary_sensor', '1. New hook-up'],
-      ['al2', 'binary_sensor', '2. Manual mode'],
-      ['al3', 'binary_sensor', '3. Limit exceeded'],
-      ['al4', 'binary_sensor', '4. Override'],
-      ['al5', 'binary_sensor', '5. Breaker tripped'],
-      ['al6', 'binary_sensor', '6. Battery low'],
-      ['al7', 'binary_sensor', '7. High load on battery'],
-      ['al8', 'binary_sensor', '8. Shelly protection'],
-      ['al9', 'binary_sensor', '9. Protection inactive'],
+      ['alert_new_hook_up', 'binary_sensor', '1. New hook-up'],
+      ['alert_manual_mode', 'binary_sensor', '2. Manual mode'],
+      ['alert_limit_exceeded', 'binary_sensor', '3. Limit exceeded'],
+      ['alert_override', 'binary_sensor', '4. Override'],
+      ['alert_breaker_tripped', 'binary_sensor', '5. Breaker tripped'],
+      ['alert_battery_low', 'binary_sensor', '6. Battery low'],
+      ['alert_high_load', 'binary_sensor', '7. High load on battery'],
+      ['alert_shelly_protection', 'binary_sensor', '8. Shelly protection'],
+      ['alert_protection_inactive', 'binary_sensor', '9. Protection inactive'],
     ],
   },
 ];
@@ -171,12 +171,12 @@ for (const group of SETTINGS_GROUPS) {
 const SIMULATED_RELAYS = ['NONE', 'K0', 'K1', 'K0+K1'];
 
 // Values written by "Restore defaults"
-const DEFAULT_SETTINGS = { K: 1.13, N: 15, TO: 120 };
+const DEFAULT_SETTINGS = { breaker_margin: 1.13, return_delay: 15, override_duration: 120 };
 
 // Settings changed with the - and + buttons, in minutes
 const STEPPERS = {
-  N: { id: 'delay', step: 1, min: 11, max: 60 },
-  TO: { id: 'duration', step: 15, min: 15, max: 480 },
+  return_delay: { id: 'delay', step: 1, min: 11, max: 60 },
+  override_duration: { id: 'duration', step: 15, min: 15, max: 480 },
 };
 
 const LIMIT_CHOICES = [4, 6, 10]; // A
@@ -212,49 +212,57 @@ const NODES = {
     x: 52,
     y: 108,
     labels: 'above',
-    sensors: { icon: 'gw', detail: 'gw' },
+    sensors: { icon: 'hook_up_power', detail: 'hook_up_power' },
   },
   solar: {
     name: 'Solar',
     x: 195,
     y: 108,
     labels: 'above',
-    sensors: { icon: 'sa', value: 'sa', detail: 'sw' },
+    sensors: { icon: 'solar_current', value: 'solar_current', detail: 'solar_power' },
   },
   alternator: {
     name: 'Alternator',
     x: 338,
     y: 108,
     labels: 'above',
-    sensors: { icon: 'aa', value: 'aa', detail: 'aw' },
+    sensors: { icon: 'alternator_current', value: 'alternator_current', detail: 'alternator_power' },
   },
   inverter: {
     name: 'Inverter',
     x: 52,
     y: 299,
     labels: 'side',
-    sensors: { icon: 'il', value: 'il', detail: 'wl' },
+    sensors: {
+      icon: 'inverter_output_current',
+      value: 'inverter_output_current',
+      detail: 'inverter_output_power',
+    },
   },
   charger: {
     name: 'Charger',
     x: 178,
     y: 299,
     labels: 'below',
-    sensors: { icon: 'i0', value: 'i0', detail: 'w0' },
+    sensors: { icon: 'charger_current', value: 'charger_current', detail: 'charger_power' },
   },
   battery: {
     name: 'Battery',
     x: 300,
     y: 299,
     labels: 'side',
-    sensors: { icon: 'soc', value: 'ba', detail: 'bw' },
+    sensors: { icon: 'battery_charge', value: 'battery_current', detail: 'battery_power' },
   },
   sockets: {
     name: '230 V sockets',
     x: 52,
     y: 478,
     labels: 'belowLarge',
-    sensors: { icon: 'il', value: 'il', detail: 'wl' },
+    sensors: {
+      icon: 'inverter_output_current',
+      value: 'inverter_output_current',
+      detail: 'inverter_output_power',
+    },
   },
   loads: {
     name: '12 V loads',
@@ -1485,7 +1493,13 @@ class CardView {
     this.state = 'START';
     this.mode = 'AUTO';
     this.heat = 0;
-    this.settings = { L: 10, K: 1.13, N: 15, TO: 120, site: 0 };
+    this.settings = {
+      hook_up_limit: 10,
+      breaker_margin: 1.13,
+      return_delay: 15,
+      override_duration: 120,
+      hook_up_counter: 0,
+    };
     this.closed = { charger: true, sockets: true }; // simulated relays
     this.realClosed = null; // real relays
 
@@ -1578,7 +1592,9 @@ class CardView {
 
   // The helper also saves the position. Without it the limit goes straight to the Shelly.
   setLimit(value) {
-    this.call('number', 'set_value', this.entities.setL ? 'setL' : 'L', { value });
+    this.call('number', 'set_value', this.entities.limit_helper ? 'limit_helper' : 'hook_up_limit', {
+      value,
+    });
   }
 
   setNumber(key, value) {
@@ -1591,10 +1607,10 @@ class CardView {
 
   // Moves the simulated relay, never the real one
   toggleRelay(name) {
-    if (!this.connected || this.state === 'START' || !this.isKnown('relays')) return;
+    if (!this.connected || this.state === 'START' || !this.isKnown('simulated_relays')) return;
     const closed = { ...this.closed, [name]: !this.closed[name] };
     const option = SIMULATED_RELAYS[(closed.charger ? 1 : 0) + (closed.sockets ? 2 : 0)];
-    this.call('select', 'select_option', 'relays', { option });
+    this.call('select', 'select_option', 'simulated_relays', { option });
   }
 
   // ---- Construction
@@ -1619,14 +1635,20 @@ class CardView {
     const has = (...keys) => this.isConfigured(...keys);
 
     this.hasNode = {
-      hookUp: has('i0', 'i1', 'w0', 'w1', 'gw'),
-      solar: has('sa', 'sw'),
-      alternator: has('aa', 'aw'),
-      inverter: has('il', 'wl'),
-      charger: has('i0', 'w0', 'dc'),
-      battery: has('soc', 'ba', 'bw', 'bv'),
-      sockets: has('il', 'wl'),
-      loads: has('bw') && has('bv'), // computed from these
+      hookUp: has(
+        'charger_current',
+        'inverter_input_current',
+        'charger_power',
+        'inverter_input_power',
+        'hook_up_power',
+      ),
+      solar: has('solar_current', 'solar_power'),
+      alternator: has('alternator_current', 'alternator_power'),
+      inverter: has('inverter_output_current', 'inverter_output_power'),
+      charger: has('charger_current', 'charger_power', 'charger_output_current'),
+      battery: has('battery_charge', 'battery_current', 'battery_power', 'battery_voltage'),
+      sockets: has('inverter_output_current', 'inverter_output_power'),
+      loads: has('battery_power') && has('battery_voltage'), // computed from these
     };
     for (const [name, visible] of Object.entries(this.hasNode)) {
       for (const part of ['icon', 'name', 'value', 'detail']) setVisible(this.$(`${part}-${name}`), visible);
@@ -1638,27 +1660,33 @@ class CardView {
       setVisible(this.$('line-' + name), this.hasLine[name]);
     }
     for (const [name, { line }] of Object.entries(RELAYS)) {
-      setVisible(this.$('relay-' + name), this.hasLine[line] && has('relays'));
+      setVisible(this.$('relay-' + name), this.hasLine[line] && has('simulated_relays'));
     }
-    setVisible(this.$('battery-percent'), has('soc'));
+    setVisible(this.$('battery-percent'), has('battery_charge'));
     setVisible(this.root.querySelector('.flow'), Object.values(this.hasNode).some(Boolean));
 
     setVisible(this.$('control'), has('mode'));
     setVisible(this.$('hook-up'), this.hasNode.hookUp);
-    setVisible(this.$('hook-up-current'), has('i0', 'i1'));
-    setVisible(this.$('hook-up-bar'), has('L') && has('i0', 'i1'));
-    setVisible(this.$('battery'), has('soc', 'ba', 'bw'));
-    setVisible(this.$('battery-charge'), has('soc'));
-    setVisible(this.$('battery-bar'), has('soc'));
-    setVisible(this.$('battery-text'), has('ba', 'bw'));
+    setVisible(this.$('hook-up-current'), has('charger_current', 'inverter_input_current'));
+    setVisible(
+      this.$('hook-up-bar'),
+      has('hook_up_limit') && has('charger_current', 'inverter_input_current'),
+    );
+    setVisible(this.$('battery'), has('battery_charge', 'battery_current', 'battery_power'));
+    setVisible(this.$('battery-charge'), has('battery_charge'));
+    setVisible(this.$('battery-bar'), has('battery_charge'));
+    setVisible(this.$('battery-text'), has('battery_current', 'battery_power'));
 
-    setVisible(this.$('settings'), has('L', 'setL', 'K', 'N', 'TO'));
-    setVisible(this.$('limit-setting'), has('L', 'setL'));
-    setVisible(this.$('margin-setting'), has('K'));
-    setVisible(this.$('delay-setting'), has('N'));
-    setVisible(this.$('duration-setting'), has('TO'));
-    setVisible(this.$('restore-defaults'), has('K', 'N', 'TO'));
-    setVisible(this.$('heat'), has('th'));
+    setVisible(
+      this.$('settings'),
+      has('hook_up_limit', 'limit_helper', 'breaker_margin', 'return_delay', 'override_duration'),
+    );
+    setVisible(this.$('limit-setting'), has('hook_up_limit', 'limit_helper'));
+    setVisible(this.$('margin-setting'), has('breaker_margin'));
+    setVisible(this.$('delay-setting'), has('return_delay'));
+    setVisible(this.$('duration-setting'), has('override_duration'));
+    setVisible(this.$('restore-defaults'), has('breaker_margin', 'return_delay', 'override_duration'));
+    setVisible(this.$('heat'), has('breaker_heat'));
   }
 
   connectControls() {
@@ -1671,7 +1699,7 @@ class CardView {
     };
     this.$('margin-buttons').onclick = (event) => {
       const { margin } = event.target.dataset;
-      if (margin) this.setNumber('K', Number(margin));
+      if (margin) this.setNumber('breaker_margin', Number(margin));
     };
     this.$('mode-buttons').onclick = (event) => {
       const { mode } = event.target.dataset;
@@ -1763,23 +1791,25 @@ class CardView {
   }
 
   readShelly() {
-    this.connected = this.isKnown('st');
+    this.connected = this.isKnown('state');
     if (!this.connected) return;
 
-    this.state = this.entity('st').state;
+    this.state = this.entity('state').state;
     if (this.isKnown('mode')) this.mode = this.entity('mode').state;
     for (const key of Object.keys(this.settings)) this.settings[key] = this.number(key, this.settings[key]);
-    this.heat = this.number('th');
+    this.heat = this.number('breaker_heat');
 
     this.realClosed = {
-      charger: this.isKnown('k0') ? this.isOn('k0') : true,
-      sockets: this.isKnown('k1') ? this.isOn('k1') : true,
+      charger: this.isKnown('charger_relay') ? this.isOn('charger_relay') : true,
+      sockets: this.isKnown('sockets_relay') ? this.isOn('sockets_relay') : true,
     };
     this.closed = this.readSimulatedRelays();
   }
 
   readSimulatedRelays() {
-    const option = this.isKnown('relays') ? SIMULATED_RELAYS.indexOf(this.entity('relays').state) : -1;
+    const option = this.isKnown('simulated_relays')
+      ? SIMULATED_RELAYS.indexOf(this.entity('simulated_relays').state)
+      : -1;
     if (option >= 0) return { charger: (option & 1) !== 0, sockets: (option & 2) !== 0 };
     // Not available: what the state implies
     if (this.state === 'FULL') return { charger: true, sockets: true };
@@ -1790,29 +1820,35 @@ class CardView {
 
   // Continuous current that the hook-up breaker tolerates, by the thermal model
   toleratedCurrent() {
-    return this.settings.K * this.settings.L;
+    return this.settings.breaker_margin * this.settings.hook_up_limit;
   }
 
   // Everything computed from the measurements. Currents in A, powers in W.
   measure() {
-    const shellyMissing = !this.entity('st');
+    const shellyMissing = !this.entity('state');
     const chargerOn = this.connected && this.closed.charger;
     const socketsOn = this.connected && this.closed.sockets;
 
-    const chargerCurrent = chargerOn ? this.number('i0') : 0;
-    const inverterInputCurrent = socketsOn ? this.number('i1') : 0;
-    const chargerPower = chargerOn ? this.number('w0') : 0;
-    const inverterInputPower = socketsOn ? this.number('w1') : 0;
+    const chargerCurrent = chargerOn ? this.number('charger_current') : 0;
+    const inverterInputCurrent = socketsOn ? this.number('inverter_input_current') : 0;
+    const chargerPower = chargerOn ? this.number('charger_power') : 0;
+    const inverterInputPower = socketsOn ? this.number('inverter_input_power') : 0;
 
-    const batteryVoltage = this.number('bv', BATTERY_VOLTAGE);
-    const chargerOutputPower = this.number('dc') * batteryVoltage;
+    const batteryVoltage = this.number('battery_voltage', BATTERY_VOLTAGE);
+    const chargerOutputPower = this.number('charger_output_current') * batteryVoltage;
 
     // 12 V loads: what enters the battery side and does not stay in the battery
     const inverterOnBattery = !shellyMissing && !(this.connected && this.realClosed?.sockets);
-    const inverterFromBattery = inverterOnBattery ? this.number('wl') / INVERTER_EFFICIENCY : 0;
+    const inverterFromBattery = inverterOnBattery
+      ? this.number('inverter_output_power') / INVERTER_EFFICIENCY
+      : 0;
     const loadsPower = Math.max(
       0,
-      chargerOutputPower + this.number('sw') + this.number('aw') - this.number('bw') - inverterFromBattery,
+      chargerOutputPower +
+        this.number('solar_power') +
+        this.number('alternator_power') -
+        this.number('battery_power') -
+        inverterFromBattery,
     );
 
     return {
@@ -1820,14 +1856,15 @@ class CardView {
       chargerOn,
       socketsOn,
       hookUpCurrent: chargerCurrent + inverterInputCurrent,
-      hookUpCurrentKnown: this.isKnown('i0') && this.isKnown('i1'),
+      hookUpCurrentKnown: this.isKnown('charger_current') && this.isKnown('inverter_input_current'),
       hookUpPower: chargerPower + inverterInputPower,
-      hookUpPowerKnown: this.isKnown('w0') && this.isKnown('w1'),
+      hookUpPowerKnown: this.isKnown('charger_power') && this.isKnown('inverter_input_power'),
       // Below this the breaker cools enough to go back to the grid
       returnThreshold: Math.sqrt(0.7) * this.toleratedCurrent(),
-      returnThresholdKnown: this.isKnown('N') && this.isKnown('L') && this.isKnown('K'),
+      returnThresholdKnown:
+        this.isKnown('return_delay') && this.isKnown('hook_up_limit') && this.isKnown('breaker_margin'),
       batteryVoltage,
-      batteryCharge: this.number('soc'),
+      batteryCharge: this.number('battery_charge'),
       chargerOutputPower,
       loadsPower,
       loadsPowerKnown: this.canComputeLoads(chargerOn),
@@ -1838,12 +1875,12 @@ class CardView {
   canComputeLoads(chargerOn) {
     const knownIfInstalled = (node, key) => !this.hasNode[node] || this.isKnown(key);
     return (
-      this.isKnown('bw') &&
-      this.isKnown('bv') &&
-      knownIfInstalled('solar', 'sw') &&
-      knownIfInstalled('alternator', 'aw') &&
-      knownIfInstalled('inverter', 'wl') &&
-      (!chargerOn || knownIfInstalled('charger', 'dc'))
+      this.isKnown('battery_power') &&
+      this.isKnown('battery_voltage') &&
+      knownIfInstalled('solar', 'solar_power') &&
+      knownIfInstalled('alternator', 'alternator_power') &&
+      knownIfInstalled('inverter', 'inverter_output_power') &&
+      (!chargerOn || knownIfInstalled('charger', 'charger_output_current'))
     );
   }
 
@@ -1857,8 +1894,8 @@ class CardView {
 
   updateRealRelays() {
     const relays = [];
-    if (this.entities.k0) relays.push('charger ' + this.realRelayText('k0'));
-    if (this.entities.k1) relays.push('grid to sockets ' + this.realRelayText('k1'));
+    if (this.entities.charger_relay) relays.push('charger ' + this.realRelayText('charger_relay'));
+    if (this.entities.sockets_relay) relays.push('grid to sockets ' + this.realRelayText('sockets_relay'));
     const visible = this.connected && relays.length > 0;
     setText(this.$('real-relays'), visible ? 'Real relays now: ' + relays.join(', ') + '.' : '');
   }
@@ -1871,7 +1908,7 @@ class CardView {
 
   // [title, reason]
   describeStatus(now) {
-    if (!this.entities.st) {
+    if (!this.entities.state) {
       return [
         'Shelly state not chosen',
         'Choose it in the card settings. Without it the card says nothing about the hook-up.',
@@ -1894,7 +1931,7 @@ class CardView {
       ];
     }
     if (this.state === 'MAN') {
-      const hint = this.entities.relays ? 'Move the simulated relays in the diagram. ' : '';
+      const hint = this.entities.simulated_relays ? 'Move the simulated relays in the diagram. ' : '';
       return ['Manual control', hint + 'The automation does not act.'];
     }
     if (this.state === 'ISL') return ['Sockets on battery, limit exceeded', this.describeReturn(now)];
@@ -1911,8 +1948,11 @@ class CardView {
   describeReturn(now) {
     if (!now.returnThresholdKnown) return 'Back to the grid when the load drops.';
     const threshold = this.format(now.returnThreshold, 1) + ' A';
-    const delay = this.settings.N + ' min';
-    if (this.isKnown('il') && this.number('il') <= now.returnThreshold) {
+    const delay = this.settings.return_delay + ' min';
+    if (
+      this.isKnown('inverter_output_current') &&
+      this.number('inverter_output_current') <= now.returnThreshold
+    ) {
       return `Back to the grid after ${delay} in a row below ${threshold}.`;
     }
     return `Back to the grid once the sockets stay below ${threshold} for ${delay}.`;
@@ -1920,10 +1960,12 @@ class CardView {
 
   // How far the hook-up is from its limit
   describeMargin(now) {
-    const limit = this.settings.L;
-    if (!this.isConfigured('i0', 'i1') || !this.entities.L) return '';
+    const limit = this.settings.hook_up_limit;
+    if (!this.isConfigured('charger_current', 'inverter_input_current') || !this.entities.hook_up_limit) {
+      return '';
+    }
     if (!now.hookUpCurrentKnown) return 'Current not measured: the margin left is unknown.';
-    if (!this.isKnown('L')) return 'Limit not available: the margin left is unknown.';
+    if (!this.isKnown('hook_up_limit')) return 'Limit not available: the margin left is unknown.';
     if (this.heat >= 0.7 && now.hookUpCurrent > limit) return 'Close to the limit: charging will pause soon.';
     return this.format(Math.max(0, limit - now.hookUpCurrent), 1) + ' A left before the limit.';
   }
@@ -1932,57 +1974,63 @@ class CardView {
 
   // The alerts that are on. actions: [label of the button, what it does].
   activeAlerts(now) {
-    const { L: limit, N: delay, TO: duration } = this.settings;
+    const { hook_up_limit: limit, return_delay: delay, override_duration: duration } = this.settings;
     const backToAuto = this.entities.mode ? [['Back to AUTO', () => this.setMode('AUTO')]] : [];
-    const limitChoices = this.isConfigured('L', 'setL')
+    const limitChoices = this.isConfigured('hook_up_limit', 'limit_helper')
       ? LIMIT_CHOICES.map((choice) => [choice + ' A', () => this.setLimit(choice)])
       : [];
     const threshold = this.format(now.returnThreshold, 1);
 
     const alerts = {
-      al1: {
-        title: 'New hook-up' + (this.isKnown('L') ? `, limit set to ${this.format(limit)} A` : ''),
+      alert_new_hook_up: {
+        title:
+          'New hook-up' + (this.isKnown('hook_up_limit') ? `, limit set to ${this.format(limit)} A` : ''),
         text: 'Choose its rating.',
         actions: limitChoices,
       },
-      al2: {
+      alert_manual_mode: {
         title: 'Manual mode',
         text: 'The limit is not protected.',
         actions: backToAuto,
       },
-      al3: {
+      alert_limit_exceeded: {
         title: 'Limit exceeded, running on battery',
         text: now.returnThresholdKnown
           ? `Back to the grid after ${delay} min below ${threshold} A.`
           : 'Back to the grid when the load drops.',
       },
-      al4: {
-        title: 'Automation paused' + (this.isKnown('TO') ? ' for ' + formatDuration(duration * 60) : ''),
+      alert_override: {
+        title:
+          'Automation paused' +
+          (this.isKnown('override_duration') ? ' for ' + formatDuration(duration * 60) : ''),
         text: 'The limit is not protected.',
         actions: backToAuto,
       },
-      al5: {
+      alert_breaker_tripped: {
         title: 'The hook-up breaker may have tripped',
         text: 'The Shelly went offline while the breaker was hot.',
         danger: true,
       },
-      al6: {
+      alert_battery_low: {
         title:
-          'Battery low and no grid' + (this.isKnown('soc') ? `, ${this.format(now.batteryCharge)}%` : ''),
+          'Battery low and no grid' +
+          (this.isKnown('battery_charge') ? `, ${this.format(now.batteryCharge)}%` : ''),
         text: 'Reduce the load or connect the hook-up.',
         danger: true,
       },
-      al7: {
+      alert_high_load: {
         title: 'Load close to the inverter limit',
-        text: this.isKnown('wl') ? this.format(this.number('wl')) + ' W from the battery.' : '',
+        text: this.isKnown('inverter_output_power')
+          ? this.format(this.number('inverter_output_power')) + ' W from the battery.'
+          : '',
         danger: true,
       },
-      al8: {
+      alert_shelly_protection: {
         title: 'The Shelly opened K1 for its own protection',
         text: 'Check temperature and load.',
         danger: true,
       },
-      al9: {
+      alert_protection_inactive: {
         title: 'Protection inactive',
         text: 'The script on the Shelly is stopped or does not start.',
         danger: true,
@@ -2024,11 +2072,11 @@ class CardView {
   // ---- Overview: hook-up, controls, battery
 
   updateHookUp(now) {
-    const limit = this.settings.L;
+    const limit = this.settings.hook_up_limit;
     const current = now.hookUpCurrent;
     this.$('hook-up-current').innerHTML = this.hookUpCurrentHtml(now);
 
-    const measured = this.connected && now.hookUpCurrentKnown && this.isKnown('L');
+    const measured = this.connected && now.hookUpCurrentKnown && this.isKnown('hook_up_limit');
     const level = current > limit ? 'danger' : current > 0.9 * limit ? 'warning' : '';
     setBar(this.$('hook-up-bar'), measured ? current / limit : 0, level);
 
@@ -2037,7 +2085,7 @@ class CardView {
       text = 'The limit can be set when the Shelly is connected.';
     } else if (!now.shellyMissing) {
       text = this.hookUpPowerText(now, 'Power not available');
-      if (this.isKnown('L') && limit === SHELLY_MAXIMUM) text += '. 10 A is the Shelly maximum.';
+      if (this.isKnown('hook_up_limit') && limit === SHELLY_MAXIMUM) text += '. 10 A is the Shelly maximum.';
     }
     setText(this.$('hook-up-text'), text);
   }
@@ -2046,8 +2094,8 @@ class CardView {
     if (now.shellyMissing) return 'Unknown';
     if (!this.connected) return 'Not connected';
     const current = now.hookUpCurrentKnown ? this.format(now.hookUpCurrent, 1) : 'n/a';
-    if (this.entities.L) {
-      const limit = this.isKnown('L') ? this.format(this.settings.L) : '?';
+    if (this.entities.hook_up_limit) {
+      const limit = this.isKnown('hook_up_limit') ? this.format(this.settings.hook_up_limit) : '?';
       return `${current} <span>of ${limit} A</span>`;
     }
     return now.hookUpCurrentKnown ? `${current} <span>A</span>` : current;
@@ -2055,7 +2103,9 @@ class CardView {
 
   // Sum of the two Shelly channels, or the sensor of the total when they are not configured
   hookUpPowerText(now, unknownText) {
-    if (!this.isConfigured('w0', 'w1')) return this.reading('gw', 0, 'W');
+    if (!this.isConfigured('charger_power', 'inverter_input_power')) {
+      return this.reading('hook_up_power', 0, 'W');
+    }
     return now.hookUpPowerKnown ? this.format(now.hookUpPower) + ' W' : unknownText;
   }
 
@@ -2065,8 +2115,9 @@ class CardView {
     const press = (button, pressed) => button.setAttribute('aria-pressed', pressed);
 
     for (const button of this.$('limit-buttons').children) {
-      const chosen = this.isKnown('L') && Number(button.dataset.limit) === this.settings.L;
-      press(button, chosen && !this.isOn('al1')); // on a new hook-up the limit is still to be confirmed
+      const chosen =
+        this.isKnown('hook_up_limit') && Number(button.dataset.limit) === this.settings.hook_up_limit;
+      press(button, chosen && !this.isOn('alert_new_hook_up')); // on a new hook-up the limit is still to be confirmed
     }
     for (const button of this.$('mode-buttons').children) press(button, button.dataset.mode === mode);
 
@@ -2088,8 +2139,8 @@ class CardView {
 
   // Time left before the automation starts again
   updateOverride() {
-    const known = this.isKnown('TO');
-    const duration = 60 * this.settings.TO;
+    const known = this.isKnown('override_duration');
+    const duration = 60 * this.settings.override_duration;
     const elapsed = (Date.now() - new Date(this.entity('mode').last_changed)) / 1000;
     const left = Math.max(0, duration - elapsed);
     setVisible(this.$('override-bar'), known);
@@ -2103,7 +2154,7 @@ class CardView {
   describeMode(mode, overridden) {
     const manual = mode === 'MANUAL';
     if (!mode) return 'Mode not available.';
-    if (!this.entities.relays) {
+    if (!this.entities.simulated_relays) {
       if (manual) return 'It stays like this until you choose Automatic.';
       return overridden ? '' : 'The Shelly decides.';
     }
@@ -2116,18 +2167,20 @@ class CardView {
 
   updateBattery(now) {
     const charge = now.batteryCharge;
-    setText(this.$('battery-charge'), this.isKnown('soc') ? this.format(charge) + '%' : 'n/a');
+    setText(this.$('battery-charge'), this.isKnown('battery_charge') ? this.format(charge) + '%' : 'n/a');
     setBar(this.$('battery-bar'), charge / 100, charge <= 20 ? 'danger' : '');
     setText(this.$('battery-text'), this.describeBattery());
   }
 
   describeBattery() {
-    if (!this.entities.ba) return this.reading('bw', 0, 'W');
-    if (!this.isKnown('ba')) return 'Current not available';
-    const current = this.number('ba');
+    if (!this.entities.battery_current) return this.reading('battery_power', 0, 'W');
+    if (!this.isKnown('battery_current')) return 'Current not available';
+    const current = this.number('battery_current');
     if (Math.abs(current) < 0.05) return 'Idle';
     const direction = current > 0 ? 'Charging' : 'Discharging';
-    const power = this.isKnown('bw') ? ` (${this.format(Math.abs(this.number('bw')))} W)` : '';
+    const power = this.isKnown('battery_power')
+      ? ` (${this.format(Math.abs(this.number('battery_power')))} W)`
+      : '';
     return `${direction} at ${this.format(Math.abs(current), 1)} A${power}`;
   }
 
@@ -2140,19 +2193,22 @@ class CardView {
   }
 
   updateFlows(now) {
-    const charger = now.chargerOn ? this.activity('w0', 'i0', GRID_VOLTAGE) : 0;
-    const inverterOutput = this.activity('wl', 'il', GRID_VOLTAGE);
+    const charger = now.chargerOn ? this.activity('charger_power', 'charger_current', GRID_VOLTAGE) : 0;
+    const inverterOutput = this.activity('inverter_output_power', 'inverter_output_current', GRID_VOLTAGE);
     const inverterOnBattery = !now.socketsOn && !now.shellyMissing;
 
     const power = {
-      gridToInverter: now.socketsOn ? this.activity('w1', 'i1', GRID_VOLTAGE) : 0,
+      gridToInverter: now.socketsOn
+        ? this.activity('inverter_input_power', 'inverter_input_current', GRID_VOLTAGE)
+        : 0,
       gridToCharger: charger,
-      chargerToBattery: now.chargerOn && this.entities.dc ? now.chargerOutputPower : charger,
+      chargerToBattery:
+        now.chargerOn && this.entities.charger_output_current ? now.chargerOutputPower : charger,
       batteryToInverter: inverterOnBattery ? inverterOutput / INVERTER_EFFICIENCY : 0,
       inverterToSockets: inverterOutput,
       batteryToLoads: now.loadsPower,
-      solarToBattery: this.activity('sw', 'sa', now.batteryVoltage),
-      alternatorToBattery: this.activity('aw', 'aa', now.batteryVoltage),
+      solarToBattery: this.activity('solar_power', 'solar_current', now.batteryVoltage),
+      alternatorToBattery: this.activity('alternator_power', 'alternator_current', now.batteryVoltage),
     };
     for (const [name, line] of Object.entries(this.flow.lines)) {
       line.power = this.hasLine[name] && !(power[name] < 2) ? power[name] : 0; // under 2 W: off
@@ -2162,10 +2218,13 @@ class CardView {
 
   // Icons and their texts
   updateNodes(now) {
-    const inverterActive = this.number(this.entities.il ? 'il' : 'wl') > 0;
+    const inverterActive =
+      this.number(
+        this.entities.inverter_output_current ? 'inverter_output_current' : 'inverter_output_power',
+      ) > 0;
     const inverter = {
-      value: this.reading('il', 1, 'A'),
-      detail: this.reading('wl', 0, 'W'),
+      value: this.reading('inverter_output_current', 1, 'A'),
+      detail: this.reading('inverter_output_power', 0, 'W'),
       active: inverterActive,
     };
     const nodes = {
@@ -2175,24 +2234,24 @@ class CardView {
         active: this.connected,
       },
       solar: {
-        value: this.reading('sa', 1, 'A'),
-        detail: this.reading('sw', 0, 'W'),
-        active: this.activity('sw', 'sa', now.batteryVoltage) > 0,
+        value: this.reading('solar_current', 1, 'A'),
+        detail: this.reading('solar_power', 0, 'W'),
+        active: this.activity('solar_power', 'solar_current', now.batteryVoltage) > 0,
       },
       alternator: {
-        value: this.reading('aa', 1, 'A'),
-        detail: this.reading('aw', 0, 'W'),
-        active: this.activity('aw', 'aa', now.batteryVoltage) > 0,
+        value: this.reading('alternator_current', 1, 'A'),
+        detail: this.reading('alternator_power', 0, 'W'),
+        active: this.activity('alternator_power', 'alternator_current', now.batteryVoltage) > 0,
       },
       inverter,
       charger: {
-        value: now.chargerOn ? this.reading('i0', 1, 'A') : now.shellyMissing ? 'n/a' : 'off',
-        detail: now.chargerOn ? this.reading('w0', 0, 'W') : '',
+        value: now.chargerOn ? this.reading('charger_current', 1, 'A') : now.shellyMissing ? 'n/a' : 'off',
+        detail: now.chargerOn ? this.reading('charger_power', 0, 'W') : '',
         active: now.chargerOn,
       },
       battery: {
-        value: (this.number('ba') > 0.05 ? '+' : '') + this.reading('ba', 1, 'A'),
-        detail: this.reading('bw', 0, 'W'),
+        value: (this.number('battery_current') > 0.05 ? '+' : '') + this.reading('battery_current', 1, 'A'),
+        detail: this.reading('battery_power', 0, 'W'),
         active: true,
       },
       sockets: inverter,
@@ -2209,13 +2268,13 @@ class CardView {
     }
 
     const charge = now.batteryCharge;
-    setText(this.$('battery-percent'), this.isKnown('soc') ? this.format(charge) + '%' : '?');
+    setText(this.$('battery-percent'), this.isKnown('battery_charge') ? this.format(charge) + '%' : '?');
     this.$('battery-level').setAttribute('width', (52 * charge) / 100);
     this.$('battery-level').setAttribute('fill', charge <= 20 ? '#d3423a' : '#1fa884');
   }
 
   hookUpNodeText(now) {
-    if (!this.isConfigured('i0', 'i1')) return '';
+    if (!this.isConfigured('charger_current', 'inverter_input_current')) return '';
     if (now.shellyMissing) return 'n/a';
     if (!this.connected) return 'none';
     return now.hookUpCurrentKnown ? this.format(now.hookUpCurrent, 1) + ' A' : 'n/a';
@@ -2234,16 +2293,25 @@ class CardView {
   // ---- Technical view
 
   updateTechnical(now) {
-    const { K: margin, L: limit, N: delay, TO: duration } = this.settings;
+    const {
+      breaker_margin: margin,
+      hook_up_limit: limit,
+      return_delay: delay,
+      override_duration: duration,
+    } = this.settings;
     for (const button of this.$('margin-buttons').children) {
-      const chosen = this.isKnown('K') && Math.abs(Number(button.dataset.margin) - margin) < 0.001;
+      const chosen =
+        this.isKnown('breaker_margin') && Math.abs(Number(button.dataset.margin) - margin) < 0.001;
       button.setAttribute('aria-pressed', chosen);
     }
     setText(this.$('margin-text'), this.describeBreakerMargin());
-    setText(this.$('limit-value'), this.isKnown('L') ? this.format(limit) + ' A' : 'n/a');
-    setText(this.$('delay-value'), this.isKnown('N') ? delay + ' min' : 'n/a');
-    setText(this.$('duration-value'), this.isKnown('TO') ? formatDuration(duration * 60) : 'n/a');
-    const heatKnown = this.connected && this.isKnown('th');
+    setText(this.$('limit-value'), this.isKnown('hook_up_limit') ? this.format(limit) + ' A' : 'n/a');
+    setText(this.$('delay-value'), this.isKnown('return_delay') ? delay + ' min' : 'n/a');
+    setText(
+      this.$('duration-value'),
+      this.isKnown('override_duration') ? formatDuration(duration * 60) : 'n/a',
+    );
+    const heatKnown = this.connected && this.isKnown('breaker_heat');
     setText(this.$('heat-value'), heatKnown ? this.format(this.heat * 100) + '%' : 'n/a');
 
     this.updateAutomationRows(now);
@@ -2256,15 +2324,15 @@ class CardView {
   }
 
   describeBreakerMargin() {
-    if (!this.isKnown('K')) return 'n/a';
-    const margin = this.settings.K;
+    if (!this.isKnown('breaker_margin')) return 'n/a';
+    const margin = this.settings.breaker_margin;
     const descriptions = {
       1.05: '1.05: for hot or old hook-up posts. ',
       1.13: '1.13: default. ',
       1.17: '1.17: uses more, with a higher risk of a trip. ',
     };
     const description = descriptions[margin] || this.format(margin, 2) + '. ';
-    if (!this.isKnown('L')) return description;
+    if (!this.isKnown('hook_up_limit')) return description;
     return description + `Tolerates ${this.format(this.toleratedCurrent(), 1)} A continuous.`;
   }
 
@@ -2288,7 +2356,7 @@ class CardView {
 
   // Row with the simulated state, the real one, or both
   relayRow(label, name, realKey) {
-    const simulated = this.entities.relays;
+    const simulated = this.entities.simulated_relays;
     const real = this.entities[realKey];
     const states = [];
     if (simulated) states.push(this.closed[name] ? 'closed' : 'open');
@@ -2302,19 +2370,31 @@ class CardView {
   updateAutomationRows(now) {
     const { entities } = this;
     const mode = this.isKnown('mode') ? this.mode : 'n/a';
-    const reason = this.isKnown('why') ? this.entity('why').state || 'none' : 'n/a';
-    const thresholdKnown = this.isKnown('L') && this.isKnown('K');
+    const reason = this.isKnown('reason') ? this.entity('reason').state || 'none' : 'n/a';
+    const thresholdKnown = this.isKnown('hook_up_limit') && this.isKnown('breaker_margin');
     const threshold = thresholdKnown ? this.format(now.returnThreshold, 2) + ' A' : 'n/a';
     this.showRows(this.$('automation-rows'), [
-      [entities.st, 'State', this.ifConnected(STATE_NAMES[this.state])],
-      [entities.why, 'Reason', this.ifConnected(reason)],
+      [entities.state, 'State', this.ifConnected(STATE_NAMES[this.state])],
+      [entities.reason, 'Reason', this.ifConnected(reason)],
       [entities.mode, 'Mode', this.ifConnected(mode)],
-      this.relayRow('K0 charger', 'charger', 'k0'),
-      this.relayRow('K1 grid to sockets', 'sockets', 'k1'),
-      [entities.i0, 'I0, charger', this.ifConnected(this.reading('i0', 2, 'A'))],
-      [entities.i1, 'I1, inverter input', this.ifConnected(this.reading('i1', 2, 'A'))],
-      [entities.il, 'IL, inverter output', this.reading('il', 2, 'A')],
-      [entities.L && entities.K, 'Lr, return threshold', this.ifConnected(threshold)],
+      this.relayRow('K0 charger', 'charger', 'charger_relay'),
+      this.relayRow('K1 grid to sockets', 'sockets', 'sockets_relay'),
+      [entities.charger_current, 'I0, charger', this.ifConnected(this.reading('charger_current', 2, 'A'))],
+      [
+        entities.inverter_input_current,
+        'I1, inverter input',
+        this.ifConnected(this.reading('inverter_input_current', 2, 'A')),
+      ],
+      [
+        entities.inverter_output_current,
+        'IL, inverter output',
+        this.reading('inverter_output_current', 2, 'A'),
+      ],
+      [
+        entities.hook_up_limit && entities.breaker_margin,
+        'Lr, return threshold',
+        this.ifConnected(threshold),
+      ],
     ]);
   }
 
@@ -2326,17 +2406,37 @@ class CardView {
     };
     const known = (key, text) => (this.isKnown(key) ? text : 'n/a');
     this.showRows(this.$('connection-rows'), [
-      [entities.st, 'Shelly 2PM', deviceText(now.shellyMissing, this.connected)],
+      [entities.state, 'Shelly 2PM', deviceText(now.shellyMissing, this.connected)],
       [
         entities.script,
         'Script',
         this.ifConnected(known('script', this.isOn('script') ? 'running' : 'stopped')),
       ],
-      [entities.il, 'EM Mini', deviceText(!this.entity('il'), this.isKnown('il'))],
-      [entities.site, 'Hook-up counter', this.ifConnected(known('site', String(this.settings.site)))],
-      [entities.gps && entities.mem, 'Distance from the saved location', this.distanceText()],
-      [entities.al1, 'Limit confirmed here', this.ifConnected(known('al1', this.isOn('al1') ? 'no' : 'yes'))],
-      [entities.temp, '2PM temperature', known('temp', this.format(this.number('temp'), 1) + ' °C')],
+      [
+        entities.inverter_output_current,
+        'EM Mini',
+        deviceText(!this.entity('inverter_output_current'), this.isKnown('inverter_output_current')),
+      ],
+      [
+        entities.hook_up_counter,
+        'Hook-up counter',
+        this.ifConnected(known('hook_up_counter', String(this.settings.hook_up_counter))),
+      ],
+      [
+        entities.current_position && entities.saved_positions,
+        'Distance from the saved location',
+        this.distanceText(),
+      ],
+      [
+        entities.alert_new_hook_up,
+        'Limit confirmed here',
+        this.ifConnected(known('alert_new_hook_up', this.isOn('alert_new_hook_up') ? 'no' : 'yes')),
+      ],
+      [
+        entities.shelly_temperature,
+        '2PM temperature',
+        known('shelly_temperature', this.format(this.number('shelly_temperature'), 1) + ' °C'),
+      ],
     ]);
   }
 
@@ -2348,11 +2448,11 @@ class CardView {
 
   // km, or null. Flat approximation: enough at these distances.
   distanceFromSavedPosition() {
-    const latitude = this.attribute('gps', 'lat');
-    const savedLatitude = this.attribute('mem', 'lat_s');
+    const latitude = this.attribute('current_position', 'lat');
+    const savedLatitude = this.attribute('saved_positions', 'lat_s');
     if (latitude == null || savedLatitude == null) return null;
-    const longitude = this.attribute('gps', 'lon');
-    const savedLongitude = this.attribute('mem', 'lon_s');
+    const longitude = this.attribute('current_position', 'lon');
+    const savedLongitude = this.attribute('saved_positions', 'lon_s');
 
     const earthRadius = 6371;
     const radians = Math.PI / 180;
@@ -2365,7 +2465,7 @@ class CardView {
   // ---- Technical view: chart of the estimated heat
 
   async loadHeatHistory() {
-    const id = this.entities.th;
+    const id = this.entities.breaker_heat;
     if (!id) return;
     try {
       const end = Date.now();
