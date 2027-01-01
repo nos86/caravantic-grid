@@ -9,6 +9,8 @@ views:
     cards:
       - type: custom:grid-battery-card
         view: overview
+        # high_load_power: 1900      # W. Alert when the inverter gives more, without grid. Not set: no alert
+        # high_load_delay: 10        # seconds
         entities: &entities
           state: sensor.ac_grid_state
           breaker_heat: sensor.ac_grid_breaker_heat
