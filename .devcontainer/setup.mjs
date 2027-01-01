@@ -12,12 +12,13 @@ if (todo('integration')) await api('POST', '/api/onboarding/integration', { clie
 
 // Codespaces reaches Home Assistant through a proxy, which must be trusted or every page is "400 Bad Request".
 // Home Assistant restarts to try the new settings, and drops them after 5 minutes unless they are confirmed.
-const trusted = c => c?.use_x_forwarded_for === true;
+// It listens on localhost only: the password is public, and the containers share the network of the machine.
+const trusted = c => c?.use_x_forwarded_for === true && String(c.server_host) === '127.0.0.1';
 if (!trusted((await command({ type: 'http/config' })).stable)) {
   await retry('HTTP settings', async () => {
     const c = await command({ type: 'http/config' });
     if (trusted(c.pending) && !c.pending.error) return;   // with an error, it was dropped after the 5 minutes
-    await command({ type: 'http/config/configure', config: { server_port: 8123, use_x_forwarded_for: true, trusted_proxies: ['127.0.0.1', '::1', '172.16.0.0/12'] } });
+    await command({ type: 'http/config/configure', config: { server_host: ['127.0.0.1'], server_port: 8123, use_x_forwarded_for: true, trusted_proxies: ['127.0.0.1', '::1'] } });
   });
   await retry('HTTP settings confirmation', async () => {
     const c = await command({ type: 'http/config' });

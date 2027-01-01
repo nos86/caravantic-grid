@@ -4,7 +4,7 @@
   "dockerComposeFile": "compose.yaml",
   "service": "dev",
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
-  // No "forwardPorts": with Docker Compose it made Codespaces answer 502. The port opens when setup.mjs prints its address in the terminal
+  // Port 8123 opens when setup.mjs prints its address in the terminal
   "customizations": { "vscode": { "settings": { "remote.autoForwardPortsSource": "output" } } },
   "portsAttributes": {
     "8123": { "label": "Home Assistant", "onAutoForward": "notify" }

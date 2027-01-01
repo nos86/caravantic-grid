@@ -1,16 +1,17 @@
 name: caravantic-test
+# Everything shares the network of the machine, as Codespaces does for a single container. With a network of its own,
+# port 8123 answers 502 after a rebuild, and a published port stops the rebuild because Codespaces already listens on it.
 services:
   dev:
     image: mcr.microsoft.com/devcontainers/javascript-node:22
     command: sleep infinity
-    # Do not publish 8123 here: Codespaces already listens on it, and the container would not start
+    network_mode: host
     volumes:
       - ../..:/workspaces:cached
 
-  # These share the network of "dev", so everything is on localhost and only port 8123 is opened from outside
   homeassistant:
     image: ghcr.io/home-assistant/home-assistant:2026.12.4
-    network_mode: service:dev
+    network_mode: host
     restart: unless-stopped
     volumes:
       - ./home-assistant:/config
@@ -19,14 +20,14 @@ services:
 
   mqtt:
     image: eclipse-mosquitto:2
-    network_mode: service:dev
+    network_mode: host
     restart: unless-stopped
-    command: mosquitto -c /mosquitto-no-auth.conf
+    command: mosquitto   # without a configuration file it only listens on localhost
 
   # The script of shelly/ on a simulated Shelly
   shelly:
     image: mcr.microsoft.com/devcontainers/javascript-node:22
-    network_mode: service:dev
+    network_mode: host
     restart: unless-stopped
     init: true
     command: node /repo/.devcontainer/simulator.mjs

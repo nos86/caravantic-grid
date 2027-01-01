@@ -5,7 +5,7 @@ A throw-away Home Assistant with fake devices, to try the card and the helpers o
 ## Start it
 
 - **GitHub Codespaces**: on the repository page, Code > Codespaces > New, on the branch you want to try. This folder must be in that branch.
-- **On your computer**: any [dev container tool](https://containers.dev/supporting), with Docker.
+- **On your computer**: any [dev container tool](https://containers.dev/supporting), with Docker. Ports 8123 and 1883 must be free.
 
 When the terminal says that Home Assistant is ready, choose **Open in Browser** in the message about port 8123, or open it from the Ports tab. User `demo`, password `demo`.
 
