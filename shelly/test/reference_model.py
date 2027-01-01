@@ -42,12 +42,11 @@ class Sim:
             elif a=="K1" and s.power: s.fb[1]=v
             elif a=="mode" and s.power: s.setmode(v)
             elif a=="em": s.emok=v
-            elif a in("L","cfg","site"):  # new L: with another breaker / with the same breaker / at a new site
+            elif a in("L","cfg"):  # new L: with another breaker / with the same breaker
                 if a=="L": s.br.c=s.mcb*v
                 old=s.im.c;s.L=v;s.im.c=s.K*v;s.new=True
                 s.my.c=s.im.c
-                if a=="site": s.im.x=[0.]*3;s.my.x=[0.]*3
-                elif "resc" in s.V:
+                if "resc" in s.V:
                     for h in(s.im,s.my): h.x=[q*(old/h.c)**2 for q in h.x]
                     if "low" in s.V and s.im.c<old:  # the startup guess is made again for the new limit
                         s.low=True;s.im.x=[max(m,min(q,.5)) for q,m in zip(s.im.x,s.my.x)]

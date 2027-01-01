@@ -28,7 +28,6 @@ const USUAL_ENTITIES = {
   return_delay: 'number.ac_grid_return_delay',
   breaker_margin: 'number.ac_grid_breaker_margin',
   override_duration: 'number.ac_grid_override_duration',
-  hook_up_counter: 'number.ac_grid_hook_up_counter',
   script: 'switch.ac_grid_dry_run',
   simulated_relays: 'select.ac_grid_simulated_relays',
   // Shelly: relays and measurements
@@ -71,7 +70,6 @@ const SETTINGS_GROUPS = [
       ['return_delay', 'number', 'Return delay'],
       ['breaker_margin', 'number', 'Breaker margin'],
       ['override_duration', 'number', 'Override duration'],
-      ['hook_up_counter', 'number', 'Hook-up counter'],
       ['script', 'switch', 'Script running'],
       ['simulated_relays', 'select', 'Simulated relays'],
     ],
@@ -1482,7 +1480,6 @@ class CardView {
       breaker_margin: 1.13,
       return_delay: 15,
       override_duration: 120,
-      hook_up_counter: 0,
     };
     this.closed = { charger: true, sockets: true }; // simulated relays
     this.realClosed = null; // real relays
@@ -2481,11 +2478,6 @@ class CardView {
         entities.inverter_output_current,
         'EM Mini',
         deviceText(!this.entity('inverter_output_current'), this.isKnown('inverter_output_current')),
-      ],
-      [
-        entities.hook_up_counter,
-        'Hook-up counter',
-        this.ifConnected(known('hook_up_counter', String(this.settings.hook_up_counter))),
       ],
       [
         entities.shelly_temperature,

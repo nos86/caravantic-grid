@@ -55,11 +55,10 @@ function auto(why, fb) {
   if (fb[1]) online(why, fb); else go("ISL", why, fb);
 }
 
-// i: fb[2] relay states, I0, I1, IL in ampere, ilOk, k1err, changed (limit changed), lowered (limit lowered), site (new hook-up)
+// i: fb[2] relay states, I0, I1, IL in ampere, ilOk, k1err, changed (limit changed), lowered (limit lowered)
 function coreStep(i) {
   var fb = i.fb, lr, j, a = 0.5 * kl2();
-  if (i.site) { C.x = [0, 0, 0]; C.y = [0, 0, 0]; }
-  else if (i.lowered) for (j = 0; j < 3; j++) C.x[j] = Math.max(C.y[j], Math.min(C.x[j], a)); // rescale the assumed heat to the new limit
+  if (i.lowered) for (j = 0; j < 3; j++) C.x[j] = Math.max(C.y[j], Math.min(C.x[j], a)); // rescale the assumed heat to the new limit
   thermal(C.y, i.I0 + i.I1);
   C.th = thermal(C.x, i.I0 + i.I1);
   lr = resumeLimit();
@@ -79,8 +78,8 @@ function coreStep(i) {
   C.m = fb[0] !== C.cmd[0] || fb[1] !== C.cmd[1] ? C.m + 1 : 0;
   if (C.mode !== "AUTO") { go("MAN", "automation paused", fb); return; }
   if (C.m >= 2) { C.mode = "OVERRIDE"; go("MAN", "relay moved by hand", fb); return; }
-  if (C.st === "ISL" && i.lowered && !i.site) { C.g = 0; C.g2 = 0; C.why = "limit lowered"; } // stay on battery, restart the count
-  else if (i.changed || i.site) { online("new settings", fb); return; }
+  if (C.st === "ISL" && i.lowered) { C.g = 0; C.g2 = 0; C.why = "limit lowered"; } // stay on battery, restart the count
+  else if (i.changed) { online("new settings", fb); return; }
 
   if (C.st === "ISL") {
     C.isl++;

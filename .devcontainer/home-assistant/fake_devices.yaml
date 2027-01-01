@@ -75,12 +75,6 @@ input_number:
     step: 15
     initial: 120
     unit_of_measurement: "min"
-  fake_counter:
-    name: Hook-ups
-    min: 0
-    max: 99999
-    step: 1
-    initial: 1
   fake_charger_current:
     name: Charger
     min: 0
@@ -283,16 +277,6 @@ template:
         set_value:
           - action: input_number.set_value
             target: {entity_id: input_number.fake_override_duration}
-            data: {value: "{{ value }}"}
-      - name: AC grid hook-up counter
-        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
-        state: "{{ none if is_state('input_select.fake_shelly_readings', 'unknown') else states('input_number.fake_counter')|float(0) }}"
-        min: "{{ state_attr('input_number.fake_counter', 'min') }}"
-        max: "{{ state_attr('input_number.fake_counter', 'max') }}"
-        step: "{{ state_attr('input_number.fake_counter', 'step') }}"
-        set_value:
-          - action: input_number.set_value
-            target: {entity_id: input_number.fake_counter}
             data: {value: "{{ value }}"}
 
   - select:
