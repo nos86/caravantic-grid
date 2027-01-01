@@ -9,7 +9,7 @@ const js=fs.readFileSync(path.join(__dirname,'../card/grid-battery-card.js'),'ut
 const queue=[],run=(...a)=>{queue.push(a)};   // all the cases first, then a few pages at a time
 const show=async(n,view,w,dark,ch,act,cfg={})=>{base();ch&&ch();const now=structuredClone(st),p=await b.newPage({viewport:{width:w,height:900}});const er=[];p.on('pageerror',e=>er.push(e.message));p.on('console',m=>m.type()!='log'&&!(cfg.heat==='error'&&/no history/.test(m.text()))&&er.push(m.text()));
 await p.setContent('<body style="margin:0"></body>');await p.addScriptTag({content:js});
-await p.evaluate(([st,view,dark,cfg])=>{window.calls=[];const c=document.createElement('grid-battery-card');c.setConfig({view,entities:{...(cfg.only?{}:USUAL_ENTITIES),...cfg.entities}});const z=Date.now()/1000;c.hass={states:st,themes:{darkMode:dark},callService:async(...a)=>{calls.push(a)},callWS:async q=>{(window.asked??=[]).push(q);if(cfg.heat==='error')throw Error('no history');const ago=t=>(Date.now()-Date.parse(t))/36e5,back=ago(q.start_time),end=ago(q.end_time);return{'sensor.ac_grid_breaker_heat':cfg.heat?cfg.heat.filter(e=>e.h<back&&e.h>=end).map(e=>({s:e.s,lu:z-e.h*3600})):[{s:'0.3',lu:z-7000},{s:'0.7',lu:z-3000},{s:'0.4',lu:z-1000}]}}};document.body.append(c);window.c=c},[now,view,dark,cfg]);
+await p.evaluate(([st,view,dark,cfg])=>{window.calls=[];const c=document.createElement('grid-battery-card');c.setConfig({view,...cfg.card,entities:{...(cfg.only?{}:USUAL_ENTITIES),...cfg.entities}});const z=Date.now()/1000;c.hass={states:st,themes:{darkMode:dark},callService:async(...a)=>{calls.push(a)},callWS:async q=>{(window.asked??=[]).push(q);if(cfg.heat==='error')throw Error('no history');const ago=t=>(Date.now()-Date.parse(t))/36e5,back=ago(q.start_time),end=ago(q.end_time);return{'sensor.ac_grid_breaker_heat':cfg.heat?cfg.heat.filter(e=>e.h<back&&e.h>=end).map(e=>({s:e.s,lu:z-e.h*3600})):[{s:'0.3',lu:z-7000},{s:'0.7',lu:z-3000},{s:'0.4',lu:z-1000}]}}};document.body.append(c);window.c=c},[now,view,dark,cfg]);
 await p.waitForTimeout(900);if(act)act.check(await p.evaluate(act));await p.screenshot({path:path.join(OUT,n+'.png'),fullPage:true});assert.deepEqual(er,[],n);console.log('ok ',n);await p.close()};
 const off=()=>{for(const k in st)if(/ac_grid|battery_charger|inverter_input|grid_power/.test(k))st[k].state='unavailable'};
 const clic=()=>{const R=c.shadowRoot,q=x=>R.querySelector(x).dispatchEvent(new MouseEvent('click',{bubbles:true}));q('#relay-sockets');q('#relay-charger');q('#relay-sockets .tap-area');q('[data-mode=MANUAL]');q('#limit-buttons [data-limit="4"]');q('#margin-buttons [data-margin="1.05"]');q('#delay-plus');q('#restore-defaults');return calls};
@@ -79,15 +79,27 @@ await run('y_tech','technical',1100,false,gone2(125),only());
 // Delays pass with the page open and no news from Home Assistant. Only the clock of the page moves
 const later=s=>{const f=eval(`(()=>{const now=Date.now;const A=()=>c.shadowRoot.querySelector('#alerts').textContent,a=A();Date.now=()=>now()+${s}e3;c._view.update();return new Promise(ok=>setTimeout(()=>ok([a,A()]),50))})`);return f};
 const then=(s,x)=>Object.assign(later(s),{check:([a,b])=>{assert.doesNotMatch(a,AL[x]);assert.match(b,AL[x])}});
+// The high load alert needs a threshold. Its delay is 10 seconds unless it is set
+const W=(high_load_power,high_load_delay)=>({card:{high_load_power,high_load_delay}}),never=Object.assign(later(3600),{check:([,b])=>assert.doesNotMatch(b,AL.load)});
 const load={[S]:'ISL','sensor.inverter_output_power':1950};
-await run('z_load','overview',1100,false,ch(load),then(10,'load'));
-await run('z_load9','overview',1100,false,ch(load),Object.assign(later(8),{check:([,b])=>assert.doesNotMatch(b,AL.load)}));
+await run('z_load','overview',1100,false,ch(load),then(10,'load'),W(1900));
+await run('z_load9','overview',1100,false,ch(load),Object.assign(later(8),{check:([,b])=>assert.doesNotMatch(b,AL.load)}),W(1900));
 await run('z_trip','overview',1100,false,gone2(60),then(65,'trip'),H([.1,.9],[.01,'unavailable']));
 await run('z_start','overview',1100,false,ch({[S]:'START'},60),then(65,'inact'));
+await run('z_unset','overview',1100,false,ch(load),never);
+await run('z_zero','overview',1100,false,ch(load),never,W(0));
+await run('z_empty','overview',1100,false,ch(load),never,W(''));
+await run('z_equal','overview',1100,false,ch(load),never,W(1950));
+await run('z_text','overview',1100,false,ch(load),then(10,'load'),W('1900',''));
+await run('z_low','overview',1100,false,ch({...load,'sensor.inverter_output_power':600}),then(10,'load'),W(500));
+await run('z_nodelay','overview',1100,false,ch(load),only('isl','load'),W(1900,0));
+await run('z_long','overview',1100,false,ch(load),then(30,'load'),W(1900,30));
+await run('z_long29','overview',1100,false,ch(load),Object.assign(later(28),{check:([,b])=>assert.doesNotMatch(b,AL.load)}),W(1900,30));
+await run('z_grid','overview',1100,false,ch({'sensor.inverter_output_power':1950}),never,W(1900));
 // A short drop of the load starts the 10 seconds again
 const drop1=()=>{const now=Date.now;let t=0;Date.now=()=>now()+t;const put=w=>{const h=c._hass,k='sensor.inverter_output_power';c.hass={...h,states:{...h.states,[k]:{...h.states[k],state:String(w)}}}};t=8e3;put(1950);put(1000);t=9e3;put(1950);t=15e3;put(1960);const a=c.shadowRoot.querySelector('#alerts').textContent;t=20e3;put(1960);return[a,c.shadowRoot.querySelector('#alerts').textContent]};
 drop1.check=([a,b])=>{assert.doesNotMatch(a,AL.load);assert.match(b,AL.load)};
-await run('z_drop','overview',1100,false,ch(load),drop1);
+await run('z_drop','overview',1100,false,ch(load),drop1,W(1900));
 // The mode entity disappears during an override: the card must keep updating
 const gone=()=>{const h=c._hass;c.hass={...h,states:{...h.states,'select.ac_grid_mode':undefined}};return{ov:c.shadowRoot.querySelector('#override').hidden,t:c.shadowRoot.querySelector('#mode-text').textContent}};
 gone.check=r=>assert.deepEqual(r,{ov:true,t:'Mode not available.'});
@@ -100,8 +112,8 @@ await run('q_techmin','technical',1100,false,null,expect(r=>{assert.deepEqual(r.
 await run('q_nothing','overview',420,true,null,expect(r=>{assert.equal(r.conf,null);assert.deepEqual(r.cards,[]);assert.equal(r.title,'Shelly state not chosen')}),{only:true});
 await run('q_techno','technical',1100,false,null,expect(r=>{assert.deepEqual(r.cards,[]);assert.equal(r.conf,null)}),{only:true});
 // The settings form offers every entity of the card exactly once, with a label and the right domain
-const form=()=>{const F=customElements.get('grid-battery-card').getConfigForm(),l=F.schema.filter(q=>q.name==='entities').flatMap(q=>q.schema);return{keys:Object.keys(USUAL_ENTITIES).sort(),form:l.map(q=>q.name).sort(),wrong:l.filter(q=>!F.computeLabel(q)||USUAL_ENTITIES[q.name].split('.')[0]!==q.selector.entity.filter.domain).map(q=>q.name)}};
-form.check=r=>{assert.deepEqual(r.form,r.keys);assert.deepEqual(r.wrong,[])};
+const form=()=>{const F=customElements.get('grid-battery-card').getConfigForm(),l=F.schema.filter(q=>q.name==='entities').flatMap(q=>q.schema);return{keys:Object.keys(USUAL_ENTITIES).sort(),form:l.map(q=>q.name).sort(),extra:F.schema.filter(q=>q.name==='').flatMap(q=>q.schema).map(q=>[q.name,!!F.computeLabel(q)]),wrong:l.filter(q=>!F.computeLabel(q)||USUAL_ENTITIES[q.name].split('.')[0]!==q.selector.entity.filter.domain).map(q=>q.name)}};
+form.check=r=>{assert.deepEqual(r.form,r.keys);assert.deepEqual(r.wrong,[]);assert.deepEqual(r.extra,[['high_load_power',true],['high_load_delay',true]])};
 await run('r_form','overview',1100,false,null,form);
 // The limit helper is optional: without it the limit goes straight to the Shelly
 const limit=()=>{c.shadowRoot.querySelector('#limit-buttons [data-limit="4"]').click();return calls};limit.check=c=>assert.equal(c[0][3].entity_id,'number.ac_grid_hook_up_limit');

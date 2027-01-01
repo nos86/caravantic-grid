@@ -91,7 +91,7 @@ The card works them out from the entities you choose. There is nothing else to i
 | The hook-up breaker may have tripped | the Shelly has been offline for 2 minutes, and its last estimated breaker heat was 80% or more |
 | Shelly unreachable | the same, but the last breaker heat is not in the history |
 | Battery low | no grid and battery at 20% or less |
-| Load close to the inverter limit | no grid and more than 1900 W from the inverter for 10 seconds (chosen for a 2000 W inverter) |
+| Load close to the inverter limit | no grid and more than `high_load_power` from the inverter for `high_load_delay`. Off until you [set it](#high-load-alert) |
 | Shelly protection | the Shelly opened K1 by itself, or reports an error on it |
 | Protection inactive | script stopped, or starting, for 2 minutes |
 
@@ -99,11 +99,22 @@ The card works them out from the entities you choose. There is nothing else to i
 
 **When they are late, missing or wrong**
 - **They exist only while the overview is open.** There is no notification, and no trace of an alert that came and went.
-- The high load count starts when the card opens, so it takes 10 seconds again after a reload. The 2 minutes do not: they count from the time given by Home Assistant. If Home Assistant restarts meanwhile, they start again.
+- The high load count starts when the card opens, so the whole delay passes again after a reload. The 2 minutes do not: they count from the time given by Home Assistant. If Home Assistant restarts meanwhile, they start again.
 - **If the Wi-Fi fails while the breaker is hot, the card says that it may have tripped.** From Home Assistant the two cases look the same.
 - The last breaker heat comes from the [history](https://www.home-assistant.io/integrations/recorder/), kept for 10 days by default. If you exclude `breaker_heat` from it, or the Shelly turns off before sending its last value, this alert is less reliable.
 - The 2 minutes use the clock of the device that shows the card. If it runs fast, they end early.
 - An alert whose entity is not defined, or is unknown, does not appear.
+
+### High load alert
+
+The right threshold depends on your inverter, so there is no default. Set it in the card settings, under **Alerts**, or in YAML next to `view`:
+
+| Key | Meaning | If missing |
+|---|---|---|
+| `high_load_power` | W from the inverter above which the alert appears, such as 1900 for a 2000 W inverter | no alert |
+| `high_load_delay` | seconds for which the load must stay above it | 10 |
+
+A drop below the threshold starts the count again.
 
 ## Your own helpers
 

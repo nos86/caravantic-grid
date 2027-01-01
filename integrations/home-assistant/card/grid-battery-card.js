@@ -143,7 +143,11 @@ const SETTINGS_GROUPS = [
   },
 ];
 
-const SETTINGS_LABELS = { view: 'View' };
+const SETTINGS_LABELS = {
+  view: 'View',
+  high_load_power: 'High load alert above (empty: no alert)',
+  high_load_delay: 'High load alert after (empty: 10 s)',
+};
 for (const group of SETTINGS_GROUPS) {
   for (const [key, , label] of group.entities) SETTINGS_LABELS[key] = label;
 }
@@ -182,8 +186,7 @@ const INVERTER_EFFICIENCY = 0.9;
 
 // Alerts
 const BATTERY_LOW = 20; // %
-const INVERTER_HIGH_LOAD = 1900; // W, for a 2000 W inverter
-const HIGH_LOAD_DELAY = 10; // seconds
+const HIGH_LOAD_DELAY = 10; // seconds, unless the configuration has high_load_delay
 const OFFLINE_DELAY = 120; // seconds
 const START_DELAY = 120; // seconds
 const HOT_BREAKER = 0.8; // the heat at which charging stops
@@ -1480,6 +1483,9 @@ class CardView {
     this.host = host; // the card element: its `_hass` is always the latest
     this.entities = { ...config.entities };
     this.technical = config.view === 'technical';
+    this.highLoadPower = parseFloat(config.high_load_power); // W. NaN or 0: no alert, there is no safe default
+    const delay = parseFloat(config.high_load_delay);
+    this.highLoadDelay = delay >= 0 ? delay : HIGH_LOAD_DELAY;
     this.root = host.shadowRoot || host.attachShadow({ mode: 'open' });
     this.root.innerHTML = `<style>${STYLE}</style>${PAGE}`;
 
@@ -1992,7 +1998,9 @@ class CardView {
     const offline = is('state', 'unavailable');
     const onBattery = offline || is('state', 'ISL') || is('sockets_relay', 'off');
 
-    const highLoad = onBattery && this.number('inverter_output_power') > INVERTER_HIGH_LOAD;
+    const highLoad =
+      onBattery && this.highLoadPower > 0 && this.number('inverter_output_power') > this.highLoadPower;
+    const highLoadSeconds = this.secondsHeld('highLoad', highLoad);
     const unreachable =
       this.secondsHeld('offline', offline, this.entity('state')?.last_changed) >= OFFLINE_DELAY;
     const lastHeat = unreachable ? this.lastHeatBeforeOffline() : undefined;
@@ -2011,7 +2019,7 @@ class CardView {
       breaker_tripped: lastHeat >= HOT_BREAKER,
       shelly_unreachable: lastHeat === null,
       battery_low: onBattery && this.number('battery_charge', 100) <= BATTERY_LOW,
-      high_load: this.secondsHeld('highLoad', highLoad) >= HIGH_LOAD_DELAY,
+      high_load: highLoadSeconds >= this.highLoadDelay && highLoad,
       shelly_protection:
         (is('state', 'ISL') && is('reason', 'Shelly protection')) ||
         ['sockets_overheating', 'sockets_overpowering', 'sockets_overvoltage', 'sockets_overcurrent'].some(
@@ -2706,8 +2714,20 @@ class GridBatteryCard extends HTMLElement {
       expanded,
       schema: entities.map(([name, domain]) => ({ name, selector: { entity: { filter: { domain } } } })),
     }));
+    const number = (name, max, unit) => ({
+      name,
+      selector: { number: { min: 0, max, mode: 'box', unit_of_measurement: unit } },
+    });
+    const alerts = {
+      type: 'expandable',
+      name: '', // these two are not under `entities`
+      title: 'Alerts',
+      icon: 'mdi:alert',
+      expanded: false,
+      schema: [number('high_load_power', 20000, 'W'), number('high_load_delay', 600, 's')],
+    };
     return {
-      schema: [view, ...groups],
+      schema: [view, ...groups, alerts],
       computeLabel: (field) => SETTINGS_LABELS[field.name],
     };
   }
