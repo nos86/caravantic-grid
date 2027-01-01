@@ -13,12 +13,12 @@ class Th:
 Measured=Th  # heat counted from zero at startup: only what was really measured
 class Sim:
     """V: set of enabled options ("low": rules of the Core when the limit is lowered). World: load(t)->A, ev{t:[(action,value)]}"""
-    def __init__(s,L=6.,K=1.13,N=15,TO=120,V=(),mcb=1.13,Icharge=1.42,sh=10.):
-        s.L=L;s.K=K;s.N=N;s.TO=TO;s.V=set(V);s.mcb=mcb;s.Ic=Icharge;s.sh=sh
+    def __init__(s,L=6.,K=1.13,N=15,TO=120,V=(),mcb=1.13,Icharge=1.42,sh=10.,start=.5):
+        s.L=L;s.K=K;s.N=N;s.TO=TO;s.V=set(V);s.mcb=mcb;s.Ic=Icharge;s.sh=sh;s.start=start  # start: heat assumed at startup
         s.fb=[True,True];s.saved="AUTO";s.power=True;s.emok=True;s.boot()
         s.br=Th(mcb*L,False);s.log=[];s.t=0;s.off_until=None;s.err=False;s.em_age=0;s.new=False
     def boot(s):
-        s.st="START";s.cmd=list(s.fb);s.mode=s.saved;s.im=Th(s.K*s.L,True);s.my=Measured(s.K*s.L,True,0.);s.low=False;s.d={};s.err=False
+        s.st="START";s.cmd=list(s.fb);s.mode=s.saved;s.im=Th(s.K*s.L,True,s.start);s.my=Measured(s.K*s.L,True,0.);s.low=False;s.d={};s.err=False
     def dur(s,n,c): s.d[n]=s.d.get(n,0)+1 if c else 0;return s.d[n]
     def go(s,x):
         s.log.append((s.t,s.st,x));s.st=x
@@ -42,8 +42,8 @@ class Sim:
             elif a=="K1" and s.power: s.fb[1]=v
             elif a=="mode" and s.power: s.setmode(v)
             elif a=="em": s.emok=v
-            elif a=="L": s.L=v;s.im.c=s.K*v;s.br.c=s.mcb*v;s.new=True
-            elif a in("cfg","site"):  # new setting: new L (the real breaker does not change) / new site
+            elif a in("L","cfg","site"):  # new L: with another breaker / with the same breaker / at a new site
+                if a=="L": s.br.c=s.mcb*v
                 old=s.im.c;s.L=v;s.im.c=s.K*v;s.new=True
                 s.my.c=s.im.c
                 if a=="site": s.im.x=[0.]*3;s.my.x=[0.]*3

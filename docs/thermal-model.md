@@ -71,7 +71,7 @@ A real breaker is usually slower. As a comparison, ABB describes a 10 A breaker 
 - **The weights and time constants are estimates**, fitted by eye to a published type C curve. They have never been checked against a measured breaker. They are good for comparing strategies, **not for predicting when a given breaker will trip**.
 - **You must enter the right rating.** The Shelly cannot read it. With L = 10 A on a 6 A post there is no protection.
 - **The post is assumed to feed only you.** If the breaker is shared with another pitch, its heat cannot be seen.
-- **The starting heat is unknown.** After power-up the model assumes 50%. In 400 simulated days with a breaker that was already hot, the automation let it trip 0 times with this value, 2 with 30% and 5 with 0%.
+- **The starting heat is unknown.** After power-up the model assumes 50%. In 400 simulated days with a breaker already at 78%, it tripped in AUTO on 1 day with this value, 1 with 30% and 4 with 0% ([`stress.py`](../shelly/test/stress.py)).
 - **Ambient heat is not measured.** A breaker trips earlier when it is hot or [packed next to others that are loaded](https://library.e.abb.com/public/6ef5f770b9c4458992e8b410087a4803/1SXP403001C0204.pdf). On a post in full sun, use K = 1.05 or enter a lower limit.
 - **Old or worn breakers** may not follow the standard any more.
 - **Short circuits and inrush currents are out of scope**: the magnetic part acts far faster than a script that runs once per second.
