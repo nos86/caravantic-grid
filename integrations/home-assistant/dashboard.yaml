@@ -25,10 +25,6 @@ views:
           simulated_relays: select.ac_grid_simulated_relays
           charger_relay: switch.battery_charger
           sockets_relay: switch.inverter_input
-          sockets_overheating: binary_sensor.inverter_input_overheating
-          sockets_overpowering: binary_sensor.inverter_input_overpowering
-          sockets_overvoltage: binary_sensor.inverter_input_overvoltage
-          sockets_overcurrent: binary_sensor.inverter_input_overcurrent
           charger_current: sensor.battery_charger_current
           inverter_input_current: sensor.inverter_input_current
           charger_power: sensor.battery_charger_power

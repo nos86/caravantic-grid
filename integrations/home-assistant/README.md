@@ -64,7 +64,6 @@ In YAML they go under the `entities` key:
 |---|---|
 | `state` `breaker_heat` `reason` `mode` `hook_up_limit` `return_delay` `breaker_margin` `override_duration` `hook_up_counter` `simulated_relays` | Shelly virtual components |
 | `script` `charger_relay` `sockets_relay` `shelly_temperature` | script, real relays (read only), temperature |
-| `sockets_overheating` `sockets_overpowering` `sockets_overvoltage` `sockets_overcurrent` | errors that the Shelly reports on K1, for one of the [alerts](#alerts) |
 | `charger_current` `inverter_input_current` `charger_power` `inverter_input_power` `hook_up_power` | current and power of the two channels, total power from the post |
 | `inverter_output_current` `inverter_output_power` | current and power at the inverter output |
 | `battery_charge` `battery_current` `battery_power` `battery_voltage` | battery: charge, current, power, voltage |
@@ -92,7 +91,7 @@ The card works them out from the entities you choose. There is nothing else to i
 | Shelly unreachable | the same, but the last breaker heat is not in the history |
 | Battery low | no grid and battery at 20% or less |
 | Load close to the inverter limit | no grid and more than `high_load_power` from the inverter for `high_load_delay`. Off until you [set it](#high-load-alert) |
-| Shelly protection | the Shelly opened K1 by itself, or reports an error on it |
+| Shelly protection | the script stopped the grid because the Shelly opened K1 by itself. Not seen in MANUAL or OVERRIDE |
 | Protection inactive | script stopped, or starting, for 2 minutes |
 
 "No grid" means state `ISL`, the relay K1 open, or the Shelly offline.

@@ -35,10 +35,6 @@ const USUAL_ENTITIES = {
   // Shelly: relays and measurements
   charger_relay: 'switch.battery_charger',
   sockets_relay: 'switch.inverter_input',
-  sockets_overheating: 'binary_sensor.inverter_input_overheating',
-  sockets_overpowering: 'binary_sensor.inverter_input_overpowering',
-  sockets_overvoltage: 'binary_sensor.inverter_input_overvoltage',
-  sockets_overcurrent: 'binary_sensor.inverter_input_overcurrent',
   charger_current: 'sensor.battery_charger_current',
   inverter_input_current: 'sensor.inverter_input_current',
   charger_power: 'sensor.battery_charger_power',
@@ -99,10 +95,6 @@ const SETTINGS_GROUPS = [
       ['inverter_input_power', 'sensor', 'Inverter input power'],
       ['hook_up_power', 'sensor', 'Total power from the hook-up'],
       ['shelly_temperature', 'sensor', 'Shelly temperature'],
-      ['sockets_overheating', 'binary_sensor', 'K1 overheating'],
-      ['sockets_overpowering', 'binary_sensor', 'K1 overpowering'],
-      ['sockets_overvoltage', 'binary_sensor', 'K1 overvoltage'],
-      ['sockets_overcurrent', 'binary_sensor', 'K1 overcurrent'],
     ],
   },
   {
@@ -2020,11 +2012,7 @@ class CardView {
       shelly_unreachable: lastHeat === null,
       battery_low: onBattery && this.number('battery_charge', 100) <= BATTERY_LOW,
       high_load: highLoadSeconds >= this.highLoadDelay && highLoad,
-      shelly_protection:
-        (is('state', 'ISL') && is('reason', 'Shelly protection')) ||
-        ['sockets_overheating', 'sockets_overpowering', 'sockets_overvoltage', 'sockets_overcurrent'].some(
-          (key) => this.isOn(key),
-        ),
+      shelly_protection: is('state', 'ISL') && is('reason', 'Shelly protection'),
       protection_inactive: this.secondsHeld('inactive', !!inactiveSince, inactiveSince) >= START_DELAY,
     };
   }
