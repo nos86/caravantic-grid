@@ -14,30 +14,69 @@ Adds a dashboard, nine alerts and the detection of a new hook-up to [`shelly/`](
 - An MQTT broker, which keeps the positions across restarts.
 - A `device_tracker` with GPS on board, only to detect a new hook-up.
 
+## What the Marketplace installs, and what it does not
+
+The Marketplace is the community store built into Home Assistant since 2026.11. It [replaces HACS](https://hacs.xyz/docs/marketplace/).
+
+| Part | Installed by the Marketplace or HACS |
+|---|---|
+| Card and its dashboard resource, with updates | yes |
+| Shelly script and virtual components | no, see [the installation guide](../../docs/installation.md) |
+| Helpers, including the nine alerts | no, step 1 |
+| Automations | no, step 2 |
+| Dashboard with your own entities | no, step 4 |
+
+Releases cover the whole project, so a card update may contain only changes to the Shelly script. **Updating the card never updates the script on the Shelly.**
+
 ## Installation
 
 1. **Helpers**: copy `package/grid_battery.yaml` into your [packages](https://www.home-assistant.io/docs/configuration/packages/) and replace the entities listed at the top.
 2. **Automations**: create the ones in `automations/`, replacing `device_tracker.camper_gps` with your tracker.
-3. **Card**: copy `card/grid-battery-card.js` into `config/www/` and add the resource `/local/grid-battery-card.js?v=1` as a JavaScript module. Increase `v` at every change.
-4. **Dashboard**: start from `dashboard.yaml` and set your own entities.
+3. **Card**, from the first published [release](https://github.com/nos86/caravantic-grid/releases) on:
+   - **Home Assistant 2026.11 or later**: Settings > Marketplace > Add from link, then `https://github.com/nos86/caravantic-grid`. It asks you to [connect a GitHub account](https://www.home-assistant.io/blog/2026/11/04/release-202611/).
+   - **Earlier versions with HACS**: [add a custom repository](https://hacs.xyz/docs/faq/custom_repositories/) with the same address, type Dashboard.
+   - **By hand**: copy `card/grid-battery-card.js` into `config/www/` and add the resource `/local/grid-battery-card.js?v=1` as a JavaScript module. Increase `v` at every change.
+
+   If your dashboard resources are in YAML, add the resource yourself: the install dialog shows the address.
+4. **Dashboard**: start from `dashboard.yaml`, or add the card from the card picker, then [choose your entities](#card-entities) in its settings.
 5. Enable the script `switch` and the 2PM temperature sensor in Home Assistant: they are disabled at first.
 
 The translated dashboard, card, automations and hand-made helpers now run on the original camper, with simulated relays. Not tried there yet: a real move to another hook-up, a Home Assistant restart, and [the package, which has never been loaded](https://github.com/nos86/caravantic-grid/issues/7).
 
+### Moving from the copied file
+
+Install the card as above, then delete the old `/local/grid-battery-card.js` resource and the file in `config/www/`. With both, the first one loaded wins, and you may keep seeing the old version. Names that were left to their defaults must now be written in the configuration: see [Card entities](#card-entities).
+
 ## Card entities
 
-Set them under the `entities` key; the ones you leave out keep the defaults written in `E0` inside the card file.
+Edit the card on the dashboard and choose them from the lists, grouped by device. A card added from the picker starts with the entities that already have the usual names. The overview and the technical view are two cards: set both.
+
+**The card draws only what you define.**
+
+| Entity | What you see |
+|---|---|
+| not defined | its part is not drawn. Without the alternator entities there is no alternator |
+| defined, but unavailable or unknown | its part stays, with `n/a` |
+| defined, but not in Home Assistant | the same, and the card lists it: a wrong name, or an entity still disabled |
+
+- `st`, the state of the Shelly, is the only one that is always needed. Without it the card asks for it, because it cannot say anything about the hook-up.
+- Current or power is enough to see whether a part is active: without the power entity, icons and lines follow the current. The missing number is not estimated.
+- The 12 V loads are calculated, so they need `bw` and `bv`.
+- **Leave out only what you really do not have.** The 12 V loads count a source that is not defined as zero.
+
+In YAML they go under the `entities` key:
 
 | Keys | Meaning |
 |---|---|
 | `st` `th` `why` `mode` `L` `N` `K` `TO` `site` `relays` | Shelly virtual components |
-| `setL` | limit, through the helper that also saves the position |
+| `setL` | limit, through the helper that also saves the position. If not defined, the card writes to `L`, and the position is not saved |
 | `script` `k0` `k1` `temp` | script, real relays (read only), temperature |
 | `i0` `i1` `w0` `w1` `gw` | current and power of the two channels, total power from the post |
 | `il` `wl` | current and power at the inverter output |
 | `soc` `ba` `bw` `bv` | battery: charge, current, power, voltage |
 | `dc` `sa` `sw` `aa` `aw` | charger output, solar, alternator |
 | `gps` `mem` | current position and saved positions |
+| `al1` to `al9` | the nine [alerts](#alerts) |
 
 ## How it detects a new hook-up
 
@@ -79,4 +118,4 @@ Only alerts 1 and 4 are documented as seen on the original camper.
 
 ## Testing the card
 
-`node test/card.js` opens it in a browser with fake data, and checks that it raises no errors and never commands the real relays. It needs [Playwright](https://playwright.dev/).
+`node test/card.js` opens it in a browser with fake data, and checks that it raises no errors, reports missing entities and never commands the real relays. It needs [Playwright](https://playwright.dev/).

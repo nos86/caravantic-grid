@@ -1,0 +1,39 @@
+# Publishes a release when a tag such as v1.0.0 is pushed.
+# The card must be in EVERY release, also when only the Shelly script changes:
+# Home Assistant installs the card from the latest one.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The tag must be on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Create the release with the card attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: |
+            > [!WARNING]
+            > **Dry run: the relays are simulated and the hook-up is not protected.**
+
+            `grid-battery-card.js` is the optional Home Assistant card. It needs the [Shelly script and the helpers](https://github.com/nos86/caravantic-grid/blob/main/integrations/home-assistant/README.md), which are installed separately.
+        run: >-
+          gh release create "$GITHUB_REF_NAME"
+          integrations/home-assistant/card/grid-battery-card.js
+          --verify-tag --title "$GITHUB_REF_NAME" --notes "$NOTES" --generate-notes
+  # Called from here because a release created with the workflow token does not start other workflows
+  marketplace:
+    needs: release
+    uses: ./.github/workflows/marketplace.yml

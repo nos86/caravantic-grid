@@ -1,0 +1,26 @@
+# Official checks for the Home Assistant Marketplace (HACS).
+# Not run on pull requests: they look for the card in the latest release, not in the branch.
+name: marketplace
+on:
+  workflow_call:   # from release.yml
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * *'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Is there a release to check?
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "count=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq length)" >> "$GITHUB_OUTPUT"
+      - name: Nothing to check yet
+        if: steps.release.outputs.count == '0'
+        run: echo "::notice::No release yet, checks skipped"
+      - uses: hacs/action@22.5.0
+        if: steps.release.outputs.count != '0'
+        with:
+          category: plugin
