@@ -9,13 +9,13 @@ const base=()=>{for(const k in st)delete st[k];for(const [k,v] of Object.entries
 const js=fs.readFileSync(path.join(__dirname,'../card/grid-battery-card.js'),'utf8');
 const run=async(n,view,w,dark,ch,act,cfg={})=>{base();ch&&ch();const p=await b.newPage({viewport:{width:w,height:900}});const er=[];p.on('pageerror',e=>er.push(e.message));p.on('console',m=>m.type()!='log'&&er.push(m.text()));
 await p.setContent('<body style="margin:0"></body>');await p.addScriptTag({content:js});
-await p.evaluate(([st,view,dark,cfg])=>{window.calls=[];const c=document.createElement('grid-battery-card');c.setConfig({view,...cfg});const z=Date.now()/1000;c.hass={states:st,themes:{darkMode:dark},callService:async(...a)=>{calls.push(a)},callWS:async()=>({'sensor.ac_grid_breaker_heat':[{s:'0.3',lu:z-7000},{s:'0.7',lu:z-3000},{s:'0.4',lu:z-1000}]})};document.body.append(c);window.c=c},[st,view,dark,cfg]);
+await p.evaluate(([st,view,dark,cfg])=>{window.calls=[];const c=document.createElement('grid-battery-card');c.setConfig({view,entities:{...(cfg.only?{}:E0),...cfg.entities}});const z=Date.now()/1000;c.hass={states:st,themes:{darkMode:dark},callService:async(...a)=>{calls.push(a)},callWS:async()=>({'sensor.ac_grid_breaker_heat':[{s:'0.3',lu:z-7000},{s:'0.7',lu:z-3000},{s:'0.4',lu:z-1000}]})};document.body.append(c);window.c=c},[st,view,dark,cfg]);
 await p.waitForTimeout(900);if(act)act.check(await p.evaluate(act));await p.screenshot({path:path.join(OUT,n+'.png'),fullPage:true});assert.deepEqual(er,[],n);console.log('ok ',n);await p.close()};
 const off=()=>{for(const k in st)if(/ac_grid|battery_charger|inverter_input|grid_power/.test(k))st[k].state='unavailable'};
 const clic=()=>{const R=c.shadowRoot,q=x=>R.querySelector(x).dispatchEvent(new MouseEvent('click',{bubbles:true}));q('#r0');q('#r1');q('#r0 .hit');q('[data-m=MANUAL]');q('#lim [data-x="4"]');q('#kk [data-k="1.05"]');q('#n\\+');q('#df');return calls};
 clic.check=c=>{assert(c.length>0);for(const [d,,x,g] of c){const e=(g&&g.entity_id)||(x&&x.entity_id)||'';assert(d!=='switch'&&!String(e).startsWith('switch.'),'command to a real relay: '+e)}console.log('    commands sent:',c.map(q=>q[0]+'.'+q[1]).join(', '))};
 // What the user reads. Hidden parts are left out.
-const read=()=>{const R=c.shadowRoot,q=x=>R.querySelector(x);return{conf:q('#cf').hidden?null:q('#cf').textContent,title:q('#st').textContent,why:q('#why').textContent,hook:q('#ga').textContent,flow:q('#v0').textContent,labels:[0,1,2,3,4,5,6,7].map(i=>q('#v'+i).textContent+'|'+q('#w'+i).textContent),soc:q('#soc').textContent,real:q('#rv').textContent,alerts:q('#als').textContent}};
+const read=()=>{const R=c.shadowRoot,q=x=>R.querySelector(x);const on=e=>!e.closest('[hidden]'),all=x=>[...R.querySelectorAll(x)].filter(on);return{shown:[0,1,2,3,4,5,6,7].filter(i=>on(q('#i'+i))).join(''),lines:[...q('#l0').children].flatMap((e,i)=>on(e)?[i]:[]).join(''),relays:all('.rl').length,cards:all('section.card h2').map(e=>e.textContent),rows:all('dt').map(e=>e.textContent),conf:q('#cf').hidden?null:q('#cf').textContent,title:q('#st').textContent,why:q('#why').textContent,hook:q('#ga').textContent,flow:q('#v0').textContent,labels:[0,1,2,3,4,5,6,7].map(i=>!on(q('#i'+i))?'':q('#v'+i).textContent+'|'+q('#w'+i).textContent),soc:q('#soc').textContent,real:q('#rv').textContent,alerts:q('#als').textContent}};
 const expect=f=>Object.assign(eval('('+read+')'),{check:f});
 const drop=(...k)=>()=>{for(const x of k){assert(x in st,x);delete st[x]}};
 const cases=async()=>{
@@ -26,23 +26,32 @@ await run('j_partial','overview',1100,false,drop('sensor.inverter_input_current'
 await run('p_labels','overview',1100,false,drop('sensor.inverter_output_current','sensor.inverter_output_power','sensor.battery_current','sensor.battery_power','sensor.solar_current','sensor.solar_power','sensor.battery_charger_power'),expect(r=>{for(const i of [1,3,5,6])assert.equal(r.labels[i],'n/a|n/a','label '+i);assert.equal(r.labels[7],'n/a|');assert.equal(r.labels[0],'1.3 A|n/a');assert.equal(r.labels[4],'0.6 A|n/a');assert.equal(r.labels[2],'0.0 A|0 W')}));
 // 12 V loads are computed: unknown if a source is unavailable, fine if that source is not installed
 await run('t_loads','overview',1100,false,()=>{st['sensor.solar_power'].state='unavailable'},expect(r=>assert.equal(r.labels[7],'n/a|')));
-await run('u_loads','overview',1100,false,()=>{st['sensor.solar_power'].state='unavailable'},expect(r=>assert.match(r.labels[7],/ A\|\d+ W/)),{not_installed:['solar']});
+await run('u_loads','overview',1100,false,()=>{st['sensor.solar_power'].state='unavailable'},expect(r=>{assert.equal(r.labels[1],'');assert.match(r.labels[7],/ A\|\d+ W/)}),{entities:{sa:undefined,sw:undefined}});
 await run('v_loads','overview',1100,false,()=>{st['sensor.battery_voltage'].state='unknown'},expect(r=>assert.equal(r.labels[7],'n/a|')));
 await run('s_limit','overview',1100,false,drop('number.ac_grid_hook_up_limit'),expect(r=>{assert.match(r.why,/margin left is unknown/);assert.equal(r.hook,'1.3 of ? A')}));
-await run('k_null','overview',1100,false,drop('sensor.solar_current','sensor.solar_power'),expect(r=>assert.equal(r.conf,null)),{entities:{sa:null,sw:null}});
+await run('k_null','overview',1100,false,drop('sensor.solar_current','sensor.solar_power'),expect(r=>{assert.equal(r.conf,null);assert.equal(r.shown,'0234567');assert.equal(r.lines,'0123457')}),{entities:{sa:null,sw:null}});
 await run('l_alert','overview',1100,false,()=>{drop('binary_sensor.grid_alert_2_manual_mode')();set('binary_sensor.my_manual','on')},expect(r=>{assert.equal(r.conf,null);assert.match(r.alerts,/Manual mode/)}),{entities:{al2:'binary_sensor.my_manual'}});
-// "What you do not have" in the settings, and a field cleared in the form (undefined)
-await run('q_notinst','overview',1100,false,drop('sensor.solar_current','sensor.solar_power','sensor.alternator_current','sensor.alternator_power',...ALERTS.map(i=>'binary_sensor.grid_alert_'+i)),expect(r=>{assert.equal(r.conf,null);assert.equal(r.soc,'99%')}),{not_installed:['solar','alternator','alerts'],entities:{soc:undefined}});
+// Not defined: not drawn. Defined but unknown: still drawn, as n/a
+const no=(...k)=>Object.fromEntries(k.map(x=>[x,undefined]));
+await run('q_noalt','overview',1100,false,null,expect(r=>{assert.equal(r.shown,'0134567');assert.equal(r.lines,'0123456')}),{entities:no('aa','aw')});
+await run('q_unkalt','overview',1100,false,()=>{for(const k of['current','power'])st['sensor.alternator_'+k].state='unknown'},expect(r=>{assert.equal(r.shown,'01234567');assert.equal(r.labels[2],'n/a|n/a')}));
+await run('q_nobat','overview',1100,false,null,expect(r=>{assert.equal(r.shown,'012346');assert.equal(r.lines,'014');assert(!r.cards.includes('Battery'))}),{entities:no('soc','ba','bw','bv')});
+await run('q_noinv','overview',1100,false,null,expect(r=>{assert.equal(r.shown,'012457');assert.equal(r.lines,'12567');assert.match(r.labels[7],/ A\|\d+ W/)}),{entities:no('il','wl')});
+await run('q_norel','overview',1100,false,null,expect(r=>{assert.equal(r.relays,0);assert.equal(r.real,'');assert(!r.cards.includes('Control'));assert.equal(r.hook,'1.3 A')}),{entities:no('relays','k0','k1','mode','L')});
+await run('q_solaronly','overview',1100,false,null,expect(r=>{assert.equal(r.shown,'1');assert.equal(r.title,'Shelly state not chosen');assert.deepEqual(r.cards,['Power flow, with simulated relays'])}),{only:true,entities:{sa:'sensor.solar_current',sw:'sensor.solar_power'}});
+await run('q_techmin','technical',1100,false,null,expect(r=>{assert.deepEqual(r.cards,['Settings','Automation','Connection and location']);assert.deepEqual(r.rows,['State','Shelly 2PM'])}),{only:true,entities:{st:'sensor.ac_grid_state',N:'number.ac_grid_return_delay'}});
+await run('q_nothing','overview',420,true,null,expect(r=>{assert.equal(r.conf,null);assert.deepEqual(r.cards,[]);assert.equal(r.title,'Shelly state not chosen')}),{only:true});
+await run('q_techno','technical',1100,false,null,expect(r=>{assert.deepEqual(r.cards,[]);assert.equal(r.conf,null)}),{only:true});
 // The settings form offers every entity of the card exactly once, with a label and the right domain
-const form=()=>{const F=customElements.get('grid-battery-card').getConfigForm(),l=F.schema.filter(q=>q.name==='entities').flatMap(q=>q.schema);return{keys:Object.keys(E0).sort(),form:l.map(q=>q.name).sort(),wrong:l.filter(q=>!F.computeLabel(q)||q.default.split('.')[0]!==q.selector.entity.filter.domain).map(q=>q.name)}};
+const form=()=>{const F=customElements.get('grid-battery-card').getConfigForm(),l=F.schema.filter(q=>q.name==='entities').flatMap(q=>q.schema);return{keys:Object.keys(E0).sort(),form:l.map(q=>q.name).sort(),wrong:l.filter(q=>!F.computeLabel(q)||E0[q.name].split('.')[0]!==q.selector.entity.filter.domain).map(q=>q.name)}};
 form.check=r=>{assert.deepEqual(r.form,r.keys);assert.deepEqual(r.wrong,[])};
 await run('r_form','overview',1100,false,null,form);
 // The limit helper is optional: without it the limit goes straight to the Shelly
 const limit=()=>{c.shadowRoot.querySelector('#lim [data-x="4"]').click();return calls};limit.check=c=>assert.equal(c[0][3].entity_id,'number.ac_grid_hook_up_limit');
 await run('m_limit','technical',1100,false,drop('number.grid_limit'),limit,{entities:{setL:null}});
 // Card editor: a new configuration on a card already shown
-const edit=()=>{c.setConfig({view:'technical'});const R=c.shadowRoot;return{t:R.querySelector('#vt').hidden,i:R.querySelector('#vi').hidden,stub:customElements.get('grid-battery-card').getStubConfig(),n:customCards.length}};
-edit.check=r=>assert.deepEqual(r,{t:false,i:true,stub:{view:'overview'},n:1});
+const edit=()=>{c.setConfig({view:'technical'});const R=c.shadowRoot;return{t:R.querySelector('#vt').hidden,i:R.querySelector('#vi').hidden,stub:[undefined,{states:{'sensor.battery_soc':{}}}].map(h=>customElements.get('grid-battery-card').getStubConfig(h)),n:customCards.length}};
+edit.check=r=>assert.deepEqual(r,{t:false,i:true,stub:[{view:'overview',entities:{}},{view:'overview',entities:{soc:'sensor.battery_soc'}}],n:1});
 await run('n_edit','overview',1100,false,null,edit);
 await run('o_empty','overview',420,true,()=>{for(const k in st)delete st[k]},expect(r=>{assert.match(r.conf,/entities not found/);assert.equal(r.title,'Shelly state not found')}));
 };

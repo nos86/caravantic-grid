@@ -1,4 +1,5 @@
-# Example. Replace the entities with your own; the README lists all the keys. You can also choose the entities from the settings of each card.
+# Example with the usual names. Replace them with yours, and delete the lines of what you do not have: it will not be drawn.
+# The README explains the keys. You can also choose the entities from the settings of each card.
 title: Grid and battery
 views:
   - title: Overview
@@ -8,12 +9,49 @@ views:
     cards:
       - type: custom:grid-battery-card
         view: overview
-        entities:          # repeat the same lines in both views
+        entities: &entities
+          st: sensor.ac_grid_state
+          th: sensor.ac_grid_breaker_heat
+          why: sensor.ac_grid_reason
+          mode: select.ac_grid_mode
+          L: number.ac_grid_hook_up_limit
+          setL: number.grid_limit
+          N: number.ac_grid_return_delay
+          K: number.ac_grid_breaker_margin
+          TO: number.ac_grid_override_duration
+          site: number.ac_grid_hook_up_counter
+          script: switch.ac_grid_dry_run
+          relays: select.ac_grid_simulated_relays
           k0: switch.battery_charger
           k1: switch.inverter_input
           i0: sensor.battery_charger_current
           i1: sensor.inverter_input_current
+          w0: sensor.battery_charger_power
+          w1: sensor.inverter_input_power
+          gw: sensor.grid_power
           il: sensor.inverter_output_current
+          wl: sensor.inverter_output_power
+          temp: sensor.shelly_2pm_temperature
+          dc: sensor.battery_charger_dc_current
+          sa: sensor.solar_current
+          sw: sensor.solar_power
+          aa: sensor.alternator_current
+          aw: sensor.alternator_power
+          ba: sensor.battery_current
+          bw: sensor.battery_power
+          bv: sensor.battery_voltage
+          soc: sensor.battery_soc
+          gps: sensor.grid_last_position
+          mem: sensor.grid_memory
+          al1: binary_sensor.grid_alert_1_new_hook_up
+          al2: binary_sensor.grid_alert_2_manual_mode
+          al3: binary_sensor.grid_alert_3_limit_exceeded
+          al4: binary_sensor.grid_alert_4_override
+          al5: binary_sensor.grid_alert_5_breaker_tripped
+          al6: binary_sensor.grid_alert_6_battery_low
+          al7: binary_sensor.grid_alert_7_high_load_on_battery
+          al8: binary_sensor.grid_alert_8_shelly_protection
+          al9: binary_sensor.grid_alert_9_protection_inactive
   - title: Technical
     path: technical
     icon: mdi:tune
@@ -21,9 +59,4 @@ views:
     cards:
       - type: custom:grid-battery-card
         view: technical
-        entities:          # repeat the same lines in both views
-          k0: switch.battery_charger
-          k1: switch.inverter_input
-          i0: sensor.battery_charger_current
-          i1: sensor.inverter_input_current
-          il: sensor.inverter_output_current
+        entities: *entities          # the same as above

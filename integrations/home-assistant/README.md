@@ -45,20 +45,30 @@ The translated dashboard, card, automations and hand-made helpers now run on the
 
 ### Moving from the copied file
 
-Install the card as above, then delete the old `/local/grid-battery-card.js` resource and the file in `config/www/`. With both, the first one loaded wins, and you may keep seeing the old version. The dashboard configuration does not change.
+Install the card as above, then delete the old `/local/grid-battery-card.js` resource and the file in `config/www/`. With both, the first one loaded wins, and you may keep seeing the old version. Names that were left to their defaults must now be written in the configuration: see [Card entities](#card-entities).
 
 ## Card entities
 
-Edit the card on the dashboard and choose them from the lists, grouped by device. An empty field uses the name shown in grey. Under **What you do not have**, select the devices that are not on board. The overview and the technical view are two cards: set both, or copy the YAML from one to the other.
+Edit the card on the dashboard and choose them from the lists, grouped by device. A card added from the picker starts with the entities that already have the usual names. The overview and the technical view are two cards: set both.
 
-In YAML they go under the `entities` key, with the names in the table below. The ones you leave out keep the defaults written in `E0` inside the card file.
+**The card draws only what you define.**
 
-The card lists the entities that Home Assistant does not have: a wrong name, or an entity that is still disabled. In YAML, `null` leaves out a single entity, for example `sa: null`; `not_installed` leaves out a whole group (`solar`, `alternator`, `charger_dc`, `limit_helper`, `position`, `alerts`). An entity that exists but is unavailable is not listed: the device is off or unreachable.
+| Entity | What you see |
+|---|---|
+| not defined | its part is not drawn. Without the alternator entities there is no alternator |
+| defined, but unavailable or unknown | its part stays, with `n/a` |
+| defined, but not in Home Assistant | the same, and the card lists it: a wrong name, or an entity still disabled |
+
+- `st`, the state of the Shelly, is the only one that is always needed. Without it the card asks for it, because it cannot say anything about the hook-up.
+- The 12 V loads are calculated, so they need `bw` and `bv`.
+- **Leave out only what you really do not have.** The 12 V loads count a source that is not defined as zero.
+
+In YAML they go under the `entities` key:
 
 | Keys | Meaning |
 |---|---|
 | `st` `th` `why` `mode` `L` `N` `K` `TO` `site` `relays` | Shelly virtual components |
-| `setL` | limit, through the helper that also saves the position. If left out, the card writes to `L`, and the position is not saved |
+| `setL` | limit, through the helper that also saves the position. If not defined, the card writes to `L`, and the position is not saved |
 | `script` `k0` `k1` `temp` | script, real relays (read only), temperature |
 | `i0` `i1` `w0` `w1` `gw` | current and power of the two channels, total power from the post |
 | `il` `wl` | current and power at the inverter output |
