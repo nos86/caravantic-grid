@@ -1,39 +1,89 @@
-# Publishes a release when a tag such as v1.0.0 is pushed.
+# The release button: Actions > release > Run workflow. Nothing else publishes.
+# The version comes from the commit titles since the last tag: see release/version.mjs.
 # The card must be in EVERY release, also when only the Shelly script changes:
 # Home Assistant installs the card from the latest one.
 name: release
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish. If off, only show the version and the notes
+        type: boolean
+        default: false
 permissions:
   contents: read
+concurrency: release
 jobs:
-  test:
-    uses: ./.github/workflows/test.yml
-  release:
-    needs: test
+  plan:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: The tag must be on main
-        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-      - name: Create the release with the card attached
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: plan
+        run: |
+          node release/version.mjs > plan.json
+          version=$(jq -r .version plan.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          { echo "## ${version:-Nothing to release}"; echo; jq -r .notes plan.json; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Stop if it cannot be published
+        if: inputs.publish
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Releases start from main only"; exit 1; }
+          [ -n "$VERSION" ] || { echo "::error::No feat, fix or breaking change since the last release"; exit 1; }
+  test:
+    needs: plan
+    uses: ./.github/workflows/test.yml
+  publish:
+    needs: [plan, test]
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: release/build.sh "$VERSION"
+      - name: The script must work as downloaded
+        run: |
+          if grep -F 192.0.2. release/dist/caravantic-dry-run.*; then
+            echo "::error::The script still contains the example address of the EM Mini"; exit 1
+          fi
+      - name: Write the notes
+        run: |
+          cat > notes.md <<'END'
+          > [!WARNING]
+          > **Dry run: the relays are simulated and the hook-up is not protected.**
+
+          | File | What it is |
+          |---|---|
+          | `caravantic-dry-run.min.js` | the script to paste into the Shelly: [how](https://github.com/nos86/caravantic-grid/blob/main/docs/installation.md) |
+          | `caravantic-dry-run.shelly.js` | the same script in readable form |
+          | `grid-battery-card.js` | the optional [Home Assistant card](https://github.com/nos86/caravantic-grid/blob/main/integrations/home-assistant/README.md), installed by the Marketplace |
+          | `grid-battery-card.js.map` | only to debug the card |
+
+          END
+          node release/version.mjs | jq -r .notes >> notes.md
+      # gh uploads the files to a draft and publishes it last: the latest release is never without the card
+      - name: Create the tag and the release
         env:
           GH_TOKEN: ${{ github.token }}
-          NOTES: |
-            > [!WARNING]
-            > **Dry run: the relays are simulated and the hook-up is not protected.**
-
-            `grid-battery-card.js` is the optional Home Assistant card. It needs the [Shelly script](https://github.com/nos86/caravantic-grid/blob/main/integrations/home-assistant/README.md), which is installed separately.
-        run: >-
-          gh release create "$GITHUB_REF_NAME"
-          integrations/home-assistant/card/grid-battery-card.js
-          --verify-tag --title "$GITHUB_REF_NAME" --notes "$NOTES" --generate-notes
+        run: gh release create "v$VERSION" release/dist/* --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md
   # Called from here because a release created with the workflow token does not start other workflows
   marketplace:
-    needs: release
+    needs: publish
     uses: ./.github/workflows/marketplace.yml

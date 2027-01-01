@@ -12,10 +12,10 @@ The simulated breaker uses the same [estimated thermal model](thermal-model.md):
 
 ## On the camper
 
-The logs below were recorded with prototypes of the v1 logic, during a single day.
+The logs below were recorded with prototypes of the current logic, during a single day.
 
 - **Lunch with a 4 A limit** ([log](logs/lunch.csv)): charging paused at `th` 0.80, sockets to battery at `th` 1.00 after 37 s. Recomputing it from the recorded history gives the same changes, 3 to 5 s apart.
-- **Automatic return** ([log](logs/evening.csv)): exactly 900 s below the threshold. The switch that preceded it was a false alarm: the prototype assumed 78% heat at startup and did not rescale it when the limit was lowered. v1 assumes 50% and rescales it.
+- **Automatic return** ([log](logs/evening.csv)): exactly 900 s below the threshold. The switch that preceded it was a false alarm: the prototype assumed 78% heat at startup and did not rescale it when the limit was lowered. The current logic assumes 50% and rescales it.
 - Real current during lunch: 7.36 A at most. The 2PM went from 60.9 to 65.9 °C.
 - CPU load 6–7%, memory peak 15.2 KB with 15.5 KB free.
 

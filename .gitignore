@@ -1,5 +1,6 @@
 shelly/config.js
 shelly/dist/
+release/dist/
 __pycache__/
 *.pyc
 node_modules/
