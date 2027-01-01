@@ -35,6 +35,10 @@ const USUAL_ENTITIES = {
   // Shelly: relays and measurements
   charger_relay: 'switch.battery_charger',
   sockets_relay: 'switch.inverter_input',
+  sockets_overheating: 'binary_sensor.inverter_input_overheating',
+  sockets_overpowering: 'binary_sensor.inverter_input_overpowering',
+  sockets_overvoltage: 'binary_sensor.inverter_input_overvoltage',
+  sockets_overcurrent: 'binary_sensor.inverter_input_overcurrent',
   charger_current: 'sensor.battery_charger_current',
   inverter_input_current: 'sensor.inverter_input_current',
   charger_power: 'sensor.battery_charger_power',
@@ -57,16 +61,8 @@ const USUAL_ENTITIES = {
   // Helpers: position
   current_position: 'sensor.grid_last_position',
   saved_positions: 'sensor.grid_memory',
-  // The nine alerts
+  // Helper: on when the limit was chosen at another hook-up. The card works out the other alerts by itself
   alert_new_hook_up: 'binary_sensor.grid_alert_1_new_hook_up',
-  alert_manual_mode: 'binary_sensor.grid_alert_2_manual_mode',
-  alert_limit_exceeded: 'binary_sensor.grid_alert_3_limit_exceeded',
-  alert_override: 'binary_sensor.grid_alert_4_override',
-  alert_breaker_tripped: 'binary_sensor.grid_alert_5_breaker_tripped',
-  alert_battery_low: 'binary_sensor.grid_alert_6_battery_low',
-  alert_high_load: 'binary_sensor.grid_alert_7_high_load_on_battery',
-  alert_shelly_protection: 'binary_sensor.grid_alert_8_shelly_protection',
-  alert_protection_inactive: 'binary_sensor.grid_alert_9_protection_inactive',
 };
 
 // Settings form of the card. Each entity is [key, domain, label].
@@ -103,6 +99,10 @@ const SETTINGS_GROUPS = [
       ['inverter_input_power', 'sensor', 'Inverter input power'],
       ['hook_up_power', 'sensor', 'Total power from the hook-up'],
       ['shelly_temperature', 'sensor', 'Shelly temperature'],
+      ['sockets_overheating', 'binary_sensor', 'K1 overheating'],
+      ['sockets_overpowering', 'binary_sensor', 'K1 overpowering'],
+      ['sockets_overvoltage', 'binary_sensor', 'K1 overvoltage'],
+      ['sockets_overcurrent', 'binary_sensor', 'K1 overcurrent'],
     ],
   },
   {
@@ -138,22 +138,7 @@ const SETTINGS_GROUPS = [
       ['limit_helper', 'number', 'Limit helper, also saves the position'],
       ['current_position', 'sensor', 'Current position'],
       ['saved_positions', 'sensor', 'Saved positions'],
-    ],
-  },
-  {
-    title: 'Alerts',
-    icon: 'mdi:alert',
-    expanded: false,
-    entities: [
-      ['alert_new_hook_up', 'binary_sensor', '1. New hook-up'],
-      ['alert_manual_mode', 'binary_sensor', '2. Manual mode'],
-      ['alert_limit_exceeded', 'binary_sensor', '3. Limit exceeded'],
-      ['alert_override', 'binary_sensor', '4. Override'],
-      ['alert_breaker_tripped', 'binary_sensor', '5. Breaker tripped'],
-      ['alert_battery_low', 'binary_sensor', '6. Battery low'],
-      ['alert_high_load', 'binary_sensor', '7. High load on battery'],
-      ['alert_shelly_protection', 'binary_sensor', '8. Shelly protection'],
-      ['alert_protection_inactive', 'binary_sensor', '9. Protection inactive'],
+      ['alert_new_hook_up', 'binary_sensor', 'New hook-up, limit to be chosen'],
     ],
   },
 ];
@@ -194,6 +179,16 @@ const STATE_NAMES = {
 const GRID_VOLTAGE = 230;
 const BATTERY_VOLTAGE = 13.4;
 const INVERTER_EFFICIENCY = 0.9;
+
+// Alerts
+const BATTERY_LOW = 20; // %
+const INVERTER_HIGH_LOAD = 1900; // W, for a 2000 W inverter
+const HIGH_LOAD_DELAY = 10; // seconds
+const OFFLINE_DELAY = 120; // seconds
+const START_DELAY = 120; // seconds
+const HOT_BREAKER = 0.8; // the heat at which charging stops
+const HOUR = 60 * 60 * 1000; // ms
+const LAST_HEAT_PERIODS = [HOUR, 24 * HOUR, 240 * HOUR]; // by default Home Assistant keeps 10 days
 
 const HISTORY_DURATION = 2 * 60 * 60 * 1000; // ms
 const HISTORY_POINTS = 240;
@@ -1503,6 +1498,8 @@ class CardView {
     this.closed = { charger: true, sockets: true }; // simulated relays
     this.realClosed = null; // real relays
 
+    this.heldConditions = {}; // see secondsHeld
+    this.lastHeat = {}; // see lastHeatBeforeOffline
     this.shownAlerts = '';
     this.shownMissing = '';
     this.heatHistory = [];
@@ -1762,7 +1759,7 @@ class CardView {
     const now = this.measure();
     this.updateRealRelays();
     this.updateStatus(now);
-    this.updateAlerts(now);
+    if (!this.technical) this.updateAlerts(now);
     this.updateHookUp(now);
     this.updateControls();
     this.updateBattery(now);
@@ -1972,6 +1969,97 @@ class CardView {
 
   // ---- Overview: alerts
 
+  // These are computed here, so they exist only while the card is open.
+
+  // Seconds for which a condition has been true without interruption, as far as the card can know.
+  // changedAt: when Home Assistant says that it began. Without it, the count starts when the card first sees it.
+  secondsHeld(name, isTrue, changedAt) {
+    if (!isTrue) {
+      delete this.heldConditions[name];
+      return 0;
+    }
+    let held = this.heldConditions[name];
+    if (!held || held.changedAt !== changedAt) {
+      held = this.heldConditions[name] = { changedAt, firstSeen: Date.now() };
+    }
+    const start = Math.min(held.firstSeen, changedAt ? Date.parse(changedAt) : Infinity);
+    return (Date.now() - start) / 1000;
+  }
+
+  // Which alerts are on, by key
+  evaluateAlerts() {
+    const is = (key, value) => this.entity(key)?.state === value;
+    const offline = is('state', 'unavailable');
+    const onBattery = offline || is('state', 'ISL') || is('sockets_relay', 'off');
+
+    const highLoad = onBattery && this.number('inverter_output_power') > INVERTER_HIGH_LOAD;
+    const unreachable =
+      this.secondsHeld('offline', offline, this.entity('state')?.last_changed) >= OFFLINE_DELAY;
+    const lastHeat = unreachable ? this.lastHeatBeforeOffline() : undefined;
+
+    // Either one is enough, so the count starts from the one that began first
+    const inactiveSince = [is('state', 'START') && 'state', is('script', 'off') && 'script']
+      .filter(Boolean)
+      .map((key) => this.entity(key).last_changed)
+      .sort()[0];
+
+    return {
+      new_hook_up: this.isOn('alert_new_hook_up'),
+      manual_mode: is('mode', 'MANUAL'),
+      limit_exceeded: is('state', 'ISL'),
+      override: is('mode', 'OVERRIDE'),
+      breaker_tripped: lastHeat >= HOT_BREAKER,
+      shelly_unreachable: lastHeat === null,
+      battery_low: onBattery && this.number('battery_charge', 100) <= BATTERY_LOW,
+      high_load: this.secondsHeld('highLoad', highLoad) >= HIGH_LOAD_DELAY,
+      shelly_protection:
+        (is('state', 'ISL') && is('reason', 'Shelly protection')) ||
+        ['sockets_overheating', 'sockets_overpowering', 'sockets_overvoltage', 'sockets_overcurrent'].some(
+          (key) => this.isOn(key),
+        ),
+      protection_inactive: this.secondsHeld('inactive', !!inactiveSince, inactiveSince) >= START_DELAY,
+    };
+  }
+
+  // Estimated breaker heat just before the Shelly went offline. undefined: still loading, or not configured.
+  // null: not in the history. The entity itself is unavailable by then, so only the history has it.
+  lastHeatBeforeOffline() {
+    const id = this.entities.breaker_heat;
+    const offlineSince = this.entity('state').last_changed;
+    if (!id) return undefined;
+    if (this.lastHeat.offlineSince !== offlineSince) {
+      const retry = this.lastHeat.offlineSince === null; // keep the alert on screen meanwhile
+      const request = (this.lastHeat = { offlineSince, value: retry ? null : undefined });
+      this.loadLastHeat(id, offlineSince)
+        .catch((error) => {
+          console.warn('grid-battery-card history', error.message);
+          setTimeout(() => (request.offlineSince = null), HISTORY_REFRESH); // then try again
+          return null;
+        })
+        .then((value) => {
+          request.value = value;
+          if (this.lastHeat === request && this.running) this.update();
+        });
+    }
+    return this.lastHeat.value;
+  }
+
+  // Looks further back only if needed: after a restart of Home Assistant the recent history has no value
+  async loadLastHeat(id, offlineSince) {
+    for (const period of LAST_HEAT_PERIODS) {
+      const history = await this.host._hass.callWS({
+        type: 'history/history_during_period',
+        start_time: new Date(Date.parse(offlineSince) - period).toISOString(),
+        entity_ids: [id],
+        minimal_response: true,
+        no_attributes: true,
+      });
+      const values = (history[id] || []).map((entry) => parseFloat(entry.s)).filter((value) => !isNaN(value));
+      if (values.length) return values.at(-1);
+    }
+    return null;
+  }
+
   // The alerts that are on. actions: [label of the button, what it does].
   activeAlerts(now) {
     const { hook_up_limit: limit, return_delay: delay, override_duration: duration } = this.settings;
@@ -1982,62 +2070,67 @@ class CardView {
     const threshold = this.format(now.returnThreshold, 1);
 
     const alerts = {
-      alert_new_hook_up: {
+      new_hook_up: {
         title:
           'New hook-up' + (this.isKnown('hook_up_limit') ? `, limit set to ${this.format(limit)} A` : ''),
         text: 'Choose its rating.',
         actions: limitChoices,
       },
-      alert_manual_mode: {
+      manual_mode: {
         title: 'Manual mode',
         text: 'The limit is not protected.',
         actions: backToAuto,
       },
-      alert_limit_exceeded: {
+      limit_exceeded: {
         title: 'Limit exceeded, running on battery',
         text: now.returnThresholdKnown
           ? `Back to the grid after ${delay} min below ${threshold} A.`
           : 'Back to the grid when the load drops.',
       },
-      alert_override: {
+      override: {
         title:
           'Automation paused' +
           (this.isKnown('override_duration') ? ' for ' + formatDuration(duration * 60) : ''),
         text: 'The limit is not protected.',
         actions: backToAuto,
       },
-      alert_breaker_tripped: {
+      breaker_tripped: {
         title: 'The hook-up breaker may have tripped',
-        text: 'The Shelly went offline while the breaker was hot.',
+        text: `The Shelly went offline with the breaker at ${this.format(100 * this.lastHeat.value)}% of its limit, by the estimate.`,
         danger: true,
       },
-      alert_battery_low: {
+      shelly_unreachable: {
+        title: 'Shelly unreachable',
+        text: 'The last breaker heat is not in the history: the hook-up breaker may have tripped.',
+      },
+      battery_low: {
         title:
           'Battery low and no grid' +
           (this.isKnown('battery_charge') ? `, ${this.format(now.batteryCharge)}%` : ''),
         text: 'Reduce the load or connect the hook-up.',
         danger: true,
       },
-      alert_high_load: {
+      high_load: {
         title: 'Load close to the inverter limit',
         text: this.isKnown('inverter_output_power')
           ? this.format(this.number('inverter_output_power')) + ' W from the battery.'
           : '',
         danger: true,
       },
-      alert_shelly_protection: {
+      shelly_protection: {
         title: 'The Shelly opened K1 for its own protection',
         text: 'Check temperature and load.',
         danger: true,
       },
-      alert_protection_inactive: {
+      protection_inactive: {
         title: 'Protection inactive',
         text: 'The script on the Shelly is stopped or does not start.',
         danger: true,
       },
     };
+    const active = this.evaluateAlerts();
     return Object.entries(alerts)
-      .filter(([key]) => this.isOn(key))
+      .filter(([key]) => active[key])
       .map(([, alert]) => ({ actions: [], danger: false, ...alert }));
   }
 

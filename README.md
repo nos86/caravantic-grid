@@ -61,7 +61,7 @@ An optional card shows the power flow and changes the settings. From the first r
 | Automation (simulated in v1) | yes | yes, identical |
 | Change the limit and settings, pause and resume | from the Shelly web page or by RPC | also from the dashboard |
 | Notice that you moved to another hook-up | **no**: the previous limit stays until you change it | **no**, the same |
-| Alerts (battery low, breaker tripped, protection inactive...) | **no**: only the current state and its reason | **no**: the same, on the dashboard |
+| Alerts (battery low, breaker tripped, protection inactive...) | **no**: only the current state and its reason | on the dashboard, [only while it is open](integrations/home-assistant/README.md#alerts) |
 | History | dry run only: last 15 changes and 30 minutes | yes |
 
 The Shelly is powered by the hook-up. When the post has no power the Shelly is off, and nothing in the "Shelly only" column is available.

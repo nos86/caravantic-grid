@@ -1,6 +1,6 @@
 # Home Assistant (optional)
 
-Adds a dashboard to [`shelly/`](../../shelly/). The automation runs in the Shelly: if Home Assistant stops, it carries on with the last settings.
+Adds a dashboard with alerts to [`shelly/`](../../shelly/). The automation runs in the Shelly: if Home Assistant stops, it carries on with the last settings.
 
 > [!WARNING]
 > The relays are **simulated** here too: tapping them in the diagram moves only the simulated ones, and the hook-up is not protected.
@@ -64,13 +64,14 @@ In YAML they go under the `entities` key:
 |---|---|
 | `state` `breaker_heat` `reason` `mode` `hook_up_limit` `return_delay` `breaker_margin` `override_duration` `hook_up_counter` `simulated_relays` | Shelly virtual components |
 | `script` `charger_relay` `sockets_relay` `shelly_temperature` | script, real relays (read only), temperature |
+| `sockets_overheating` `sockets_overpowering` `sockets_overvoltage` `sockets_overcurrent` | errors that the Shelly reports on K1, for one of the [alerts](#alerts) |
 | `charger_current` `inverter_input_current` `charger_power` `inverter_input_power` `hook_up_power` | current and power of the two channels, total power from the post |
 | `inverter_output_current` `inverter_output_power` | current and power at the inverter output |
 | `battery_charge` `battery_current` `battery_power` `battery_voltage` | battery: charge, current, power, voltage |
 | `charger_output_current` `solar_current` `solar_power` `alternator_current` `alternator_power` | charger output, solar, alternator |
 | `limit_helper` | optional, yours: a `number` to write the limit to, instead of `hook_up_limit` |
 | `current_position` `saved_positions` | optional, yours: sensors with the attributes `lat` and `lon`, and `lat_s` and `lon_s`, to show the distance from the saved place |
-| `alert_new_hook_up` `alert_manual_mode` `alert_limit_exceeded` `alert_override` `alert_breaker_tripped` `alert_battery_low` `alert_high_load` `alert_shelly_protection` `alert_protection_inactive` | optional, yours: a `binary_sensor` for each alert to show |
+| `alert_new_hook_up` | optional, yours: a `binary_sensor` that is on when the limit was chosen at another hook-up |
 
 ## Moving to another hook-up
 
@@ -78,11 +79,37 @@ In YAML they go under the `entities` key:
 
 The settings live only in the Shelly: Home Assistant keeps no copy, and they cannot be changed while the Shelly is offline.
 
-## Alerts and position: not included for now
+## Alerts
 
-Earlier versions had helpers for nine alerts and for the GPS position, and two automations that noticed a new hook-up. They were removed because the card works without them and they were the hardest part to install and keep aligned. They are still [in the history](https://github.com/nos86/caravantic-grid/tree/59d6296746e01eeb9a772ef25b07b798bbda6de9/integrations/home-assistant), and may come back: [helpers and alerts](https://github.com/nos86/caravantic-grid/issues/7), [new hook-up](https://github.com/nos86/caravantic-grid/issues/15).
+The card works them out from the entities you choose. There is nothing else to install.
 
-The card can still show them: see the last three rows of [Card entities](#card-entities).
+| Alert | Shown when |
+|---|---|
+| Manual mode | mode is MANUAL: the limit is not protected |
+| Limit exceeded | state is `ISL`: the sockets run on battery |
+| Automation paused | mode is OVERRIDE |
+| The hook-up breaker may have tripped | the Shelly has been offline for 2 minutes, and its last estimated breaker heat was 80% or more |
+| Shelly unreachable | the same, but the last breaker heat is not in the history |
+| Battery low | no grid and battery at 20% or less |
+| Load close to the inverter limit | no grid and more than 1900 W from the inverter for 10 seconds (chosen for a 2000 W inverter) |
+| Shelly protection | the Shelly opened K1 by itself, or reports an error on it |
+| Protection inactive | script stopped, or starting, for 2 minutes |
+
+"No grid" means state `ISL`, the relay K1 open, or the Shelly offline.
+
+**When they are late, missing or wrong**
+- **They exist only while the overview is open.** There is no notification, and no trace of an alert that came and went.
+- The high load count starts when the card opens, so it takes 10 seconds again after a reload. The 2 minutes do not: they count from the time given by Home Assistant. If Home Assistant restarts meanwhile, they start again.
+- **If the Wi-Fi fails while the breaker is hot, the card says that it may have tripped.** From Home Assistant the two cases look the same.
+- The last breaker heat comes from the [history](https://www.home-assistant.io/integrations/recorder/), kept for 10 days by default. If you exclude `breaker_heat` from it, or the Shelly turns off before sending its last value, this alert is less reliable.
+- The 2 minutes use the clock of the device that shows the card. If it runs fast, they end early.
+- An alert whose entity is not defined, or is unknown, does not appear.
+
+## Your own helpers
+
+Earlier versions had helpers for the GPS position and the alerts, and two automations that noticed a new hook-up. They were removed because the card works without them and they were the hardest part to install and keep aligned. They are still [in the history](https://github.com/nos86/caravantic-grid/tree/59d6296746e01eeb9a772ef25b07b798bbda6de9/integrations/home-assistant), and may come back: [position](https://github.com/nos86/caravantic-grid/issues/7), [new hook-up](https://github.com/nos86/caravantic-grid/issues/15).
+
+The card still accepts them: see the last rows of [Card entities](#card-entities).
 
 ## Testing the card
 

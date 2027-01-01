@@ -129,6 +129,24 @@ input_boolean:
     initial: true
 
 template:
+  # Errors that the Shelly reports on K1. Never on here
+  - binary_sensor:
+      - name: Inverter input overheating
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ false }}"
+        device_class: problem
+      - name: Inverter input overpowering
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ false }}"
+        device_class: problem
+      - name: Inverter input overvoltage
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ false }}"
+        device_class: problem
+      - name: Inverter input overcurrent
+        availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"
+        state: "{{ false }}"
+        device_class: problem
   - sensor:
       - name: AC grid state
         availability: "{{ not is_state('input_select.fake_shelly_readings', 'unavailable') }}"

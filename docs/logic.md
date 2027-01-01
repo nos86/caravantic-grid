@@ -80,4 +80,4 @@ In both, the hook-up limit is not protected while K1 is closed.
 - **N is never below 11 minutes**, so that cooking does not make K1 cycle.
 - **After power-up the breaker is assumed to be at 50% heat**, because its history is unknown. If the limit is lowered, that assumed part is rescaled to the new limit while the measured part is kept.
 - **A new hook-up** is signalled by any change of `number:205`. It resets `th` to zero: it is a different breaker.
-- **A low battery or a high inverter load do not stop the automation.** There is no better option to switch to.
+- **A low battery or a high inverter load do not stop the automation.** They are only alerts, because there is no better option to switch to.
