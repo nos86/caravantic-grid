@@ -19,5 +19,4 @@ cp config.example.js config.js   # then adapt it
 
 - `test/simulated-shelly.js` runs the complete script on a fake Shelly; any unexpected call fails. It also replays real consumption (`test/data/consumption.csv`).
 - `test/reference_model.py` is a second implementation of the logic, in Python. `record_reference.py` saves its inputs and outputs, `compare.js` replays them on `core.js` second by second.
-- `test/compare_startup.py` compares breaker trips under two assumptions about the heat at startup.
 - `test/threshold-vs-model.js` produces the figures quoted in [the thermal model page](../docs/thermal-model.md).
