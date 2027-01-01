@@ -29,7 +29,8 @@ const retry = async (what, f) => {
 // One WebSocket command: some settings have no REST address
 const command = msg => new Promise((ok, fail) => {
   const ws = new WebSocket(HA.replace('http', 'ws') + '/api/websocket');
-  const end = (f, x) => { clearTimeout(timer); ws.close(); f(x); };
+  // Closing a socket that is still connecting raises another error: the handlers go first
+  const end = (f, x) => { clearTimeout(timer); ws.onerror = ws.onmessage = null; f(x); ws.close(); };
   const timer = setTimeout(() => end(fail, new Error(msg.type + ': no answer')), 10_000);
   ws.onerror = () => end(fail, new Error(msg.type + ': connection failed'));
   ws.onmessage = ({ data }) => {
@@ -63,7 +64,7 @@ const trusted = c => c?.use_x_forwarded_for === true;
 if (!trusted((await command({ type: 'http/config' })).stable)) {
   await retry('HTTP settings', async () => {
     const c = await command({ type: 'http/config' });
-    if (trusted(c.pending)) return;
+    if (trusted(c.pending) && !c.pending.error) return;   // with an error, it was dropped after the 5 minutes
     await command({ type: 'http/config/configure', config: { server_port: 8123, use_x_forwarded_for: true, trusted_proxies: ['127.0.0.1', '::1', '172.16.0.0/12'] } });
   });
   await retry('HTTP settings confirmation', async () => {
