@@ -2,7 +2,10 @@
 // There is no command to the real relays here. The hook-up is NOT protected during the dry run.
 // Read it from a browser: http://<ip>/script/<id>/log  (state changes)  and  /min  (one row per minute)
 // Settings and state go through the Shelly virtual components listed in VC. Anything can write them:
-// the Shelly web page or app, RPC calls, Home Assistant. EM_URL comes from config.js.
+// the Shelly web page or app, RPC calls, Home Assistant.
+
+var VERSION = "dev";               // build.sh writes the version of the release
+var EM_URL = null, missing = [];   // from the KVS, see readInstallation
 
 // read: L N K TOVR; read and written: mode; written: st th why
 var VC = { L: "number:200", N: "number:201", K: "number:202", TOVR: "number:203", mode: "enum:200",
@@ -87,6 +90,31 @@ function readEm() {
   });
 }
 
+// The values of the installation are in the Shelly KVS: written once, they survive an update of the script.
+// caravantic-em-mini: address of the EM Mini on the inverter output, or "none"
+// caravantic-charger-amps: A drawn by the battery charger at full power
+// caravantic-script is written here, for the card: version, and the keys above that are missing or wrong.
+// Until they arrive, and for what is missing, the script runs without an EM Mini and with the default I_CHG.
+function kvsGet(key, next) {
+  Shelly.call("KVS.Get", { key: key }, function (r, err) { next(err === 0 && r ? r.value : undefined); });
+}
+function readInstallation() {
+  kvsGet("caravantic-em-mini", function (v) {
+    if (typeof v === "string" && v.length > 0 && v.indexOf("/") < 0 && v.indexOf(" ") < 0) {
+      if (v !== "none") EM_URL = "http://" + v + "/rpc/EM1.GetStatus?id=0";
+    } else missing.push("caravantic-em-mini");
+    kvsGet("caravantic-charger-amps", function (a) {
+      a = typeof a === "number" || typeof a === "string" ? Number(a) : 0;
+      if (a > 0 && a <= 10) I_CHG = a; else missing.push("caravantic-charger-amps");
+      if (missing.length) print("[dry-run] missing in the KVS: " + missing.join(" "));
+      var s = JSON.stringify({ version: VERSION, missing: missing });
+      kvsGet("caravantic-script", function (old) { // to flash only when it changes
+        if (old !== s) Shelly.call("KVS.Set", { key: "caravantic-script", value: s });
+      });
+    });
+  });
+}
+
 function minuteRow() {
   var s = Shelly.getComponentStatus("sys");
   mins[minN % N_MIN] = clock() + "," + C.st + "," + r2(M.th) + "," + r2(M.thr) + "," + r2(M.u / M.n) + "," +
@@ -155,10 +183,12 @@ if (typeof saved !== "string") saved = "";
 coreInit(seen.mode === "MANUAL" ? "MANUAL" : "AUTO");
 HTTPServer.registerEndpoint("log", function (req, res) {
   reply(res, "# DRY RUN, no relay is commanded. Now " + C.st + " " + C.mode + " th " + r2(C.th) + " th_real " + r2(thr) +
-    " simulated K0=" + V[0] + " K1=" + V[1] + " L=" + P.L + "\n# before the last restart:\n" + saved +
+    " simulated K0=" + V[0] + " K1=" + V[1] + " L=" + P.L + " version " + VERSION +
+    (missing.length ? "\n# MISSING IN THE KVS: " + missing.join(" ") : "") + "\n# before the last restart:\n" + saved +
     "# time,transition,reason,th,th_real,I0,I1,IL,temp,L\n" + ring(evs, evN, N_EV, 0));
 });
 HTTPServer.registerEndpoint("min", function (req, res) {
   reply(res, "# time,state,max th,max th_real,mean simulated (I0+I1)^2,max real I,max IL,temp,free ram,delay ms\n" + ring(mins, minN, N_MIN, 0));
 });
+readInstallation();
 Timer.set(1000, true, tick);

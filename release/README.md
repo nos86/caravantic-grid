@@ -19,6 +19,10 @@ Computed from the titles of the commits on `main` since the last tag:
 
 The first version is 0.1.0. 1.0.0 is never computed: it needs a tag made by hand. Every pull request is checked for a valid title.
 
+## Script and card of different versions
+
+The card updates from the Marketplace, the script by hand. The script writes its version in the Shelly KVS, and the card warns only if it is older than `MINIMUM_SCRIPT`, in [`grid-battery-card.js`](../integrations/home-assistant/card/grid-battery-card.js). **When the card starts to need something new from the script, raise `MINIMUM_SCRIPT`** to the version about to be released. Nothing checks it.
+
 ## Files
 
 | File | What it does |

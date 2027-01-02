@@ -7,9 +7,9 @@ const base=()=>{for(const k in st)delete st[k];for(const [k,v] of Object.entries
 (async()=>{const b=await chromium.launch();
 const js=fs.readFileSync(process.argv[2]||path.join(__dirname,'../card/grid-battery-card.js'),'utf8');
 const queue=[],run=(...a)=>{queue.push(a)};   // all the cases first, then a few pages at a time
-const show=async(n,view,w,dark,ch,act,cfg={})=>{base();ch&&ch();const now=structuredClone(st),p=await b.newPage({viewport:{width:w,height:900}});const er=[];p.on('pageerror',e=>er.push(e.message));p.on('console',m=>m.type()!='log'&&!(cfg.heat==='error'&&/no history/.test(m.text()))&&er.push(m.text()));
+const show=async(n,view,w,dark,ch,act,cfg={})=>{base();ch&&ch();const now=structuredClone(st),p=await b.newPage({viewport:{width:w,height:900}});const er=[];p.on('pageerror',e=>er.push(e.message));p.on('console',m=>m.type()!='log'&&!(cfg.heat==='error'&&/no history/.test(m.text()))&&!(cfg.kvs&&cfg.kvs.error&&/no key/.test(m.text()))&&er.push(m.text()));
 await p.setContent('<body style="margin:0"></body>');await p.addScriptTag({content:js});
-await p.evaluate(([st,view,dark,cfg])=>{window.calls=[];const c=document.createElement('grid-battery-card');c.setConfig({view,...cfg.card,entities:{...(cfg.only?{}:USUAL_ENTITIES),...cfg.entities}});const z=Date.now()/1000;c.hass={states:st,themes:{darkMode:dark},callService:async(...a)=>{calls.push(a)},callWS:async q=>{(window.asked??=[]).push(q);if(cfg.heat==='error')throw Error('no history');const ago=t=>(Date.now()-Date.parse(t))/36e5,back=ago(q.start_time),end=ago(q.end_time);return{'sensor.ac_grid_breaker_heat':cfg.heat?cfg.heat.filter(e=>e.h<back&&e.h>=end).map(e=>({s:e.s,lu:z-e.h*3600})):[{s:'0.3',lu:z-7000},{s:'0.7',lu:z-3000},{s:'0.4',lu:z-1000}]}}};document.body.append(c);window.c=c},[now,view,dark,cfg]);
+await p.evaluate(([st,view,dark,cfg])=>{window.calls=[];const c=document.createElement('grid-battery-card');c.setConfig({view,...cfg.card,entities:{...(cfg.only?{}:USUAL_ENTITIES),...cfg.entities}});const z=Date.now()/1000;c.hass={states:st,themes:{darkMode:dark},services:{shelly:{get_kvs_value:{}}},entities:cfg.kvs===undefined?{}:{'sensor.ac_grid_state':{device_id:'d1'}},callService:async(...a)=>{calls.push(a)},callWS:async q=>{(window.asked??=[]).push(q);if(q.type==='call_service'){if(cfg.kvs.error)throw{message:'no key',translation_key:cfg.kvs.error};return{response:{value:cfg.kvs}}}if(cfg.heat==='error')throw Error('no history');const ago=t=>(Date.now()-Date.parse(t))/36e5,back=ago(q.start_time),end=ago(q.end_time);return{'sensor.ac_grid_breaker_heat':cfg.heat?cfg.heat.filter(e=>e.h<back&&e.h>=end).map(e=>({s:e.s,lu:z-e.h*3600})):[{s:'0.3',lu:z-7000},{s:'0.7',lu:z-3000},{s:'0.4',lu:z-1000}]}}};document.body.append(c);window.c=c},[now,view,dark,cfg]);
 await p.waitForTimeout(900);if(act)act.check(await p.evaluate(act));await p.screenshot({path:path.join(OUT,n+'.png'),fullPage:true});assert.deepEqual(er,[],n);console.log('ok ',n);await p.close()};
 const off=()=>{for(const k in st)if(/ac_grid|battery_charger|inverter_input|grid_power/.test(k))st[k].state='unavailable'};
 const clic=()=>{const R=c.shadowRoot,q=x=>R.querySelector(x).dispatchEvent(new MouseEvent('click',{bubbles:true}));q('#relay-sockets');q('#relay-charger');q('#relay-sockets .tap-area');q('[data-mode=MANUAL]');q('#limit-buttons [data-limit="4"]');q('#margin-buttons [data-margin="1.05"]');q('#delay-plus');q('#restore-defaults');return calls};
@@ -45,7 +45,7 @@ const unk=(...k)=>()=>{for(const x of k){assert(x in st,x);st[x].state='unknown'
 await run('w_alerts','overview',1100,false,()=>{unk(...SETS,'sensor.battery_soc','sensor.inverter_output_power')();st['select.ac_grid_mode'].state='OVERRIDE'},expect(r=>{assert.match(r.alerts,/Automation pausedThe/);assert.doesNotMatch(r.alerts,/0 W|0%|\d h|limit set|after \d/)}));
 await run('w_tech','technical',1100,false,unk(...SETS,'select.ac_grid_mode'),expect(r=>{assert.deepEqual(r.sets,['n/a','n/a','n/a','n/a']);assert.deepEqual(r.steps,[true,true,true,true]);for(const k of['Mode','Lr, return threshold'])assert.equal(r.vals[r.rows.indexOf(k)],'n/a',k)}));
 // Alerts, computed by the card. ago: seconds since the last change
-const AL={man:/Manual mode/,isl:/Running on battery/,ovr:/Automation paused/,trip:/may have trippedThe Shelly went/,unr:/Shelly unreachable/,bat:/Battery low/,load:/inverter limit/,prot:/own protection/,inact:/Protection inactive/};
+const AL={man:/Manual mode/,isl:/Running on battery/,ovr:/Automation paused/,trip:/may have trippedThe Shelly went/,unr:/Shelly unreachable/,bat:/Battery low/,load:/inverter limit/,prot:/own protection/,inact:/Protection inactive/,old:/too old for this card/,conf:/is not configured/};
 const only=(...k)=>expect(r=>assert.deepEqual(Object.keys(AL).filter(x=>AL[x].test(r.alerts)),k));
 const ch=(o,ago=600)=>()=>{for(const[k,v]of Object.entries(o)){assert(k in st,k);set(k,v)}for(const k in o)st[k].last_changed=new Date(Date.now()-ago*1e3).toISOString()};
 const S='sensor.ac_grid_state',gone2=ago=>()=>{off();ch({[S]:'unavailable'},ago)()};
@@ -110,13 +110,30 @@ await run('q_nobat','overview',1100,false,null,expect(r=>{assert.equal(r.shown,'
 await run('q_noinv','overview',1100,false,null,expect(r=>{assert.equal(r.shown,'012457');assert.equal(r.lines,'12567');assert.match(r.labels[7],/ A\|\d+ W/)}),{entities:no('inverter_output_current','inverter_output_power')});
 await run('q_norel','overview',1100,false,null,expect(r=>{assert.equal(r.relays,0);assert.equal(r.real,'');assert(!r.cards.includes('Control'));assert.equal(r.hook,'1.3 A')}),{entities:no('simulated_relays','charger_relay','sockets_relay','mode','hook_up_limit')});
 await run('q_solaronly','overview',1100,false,null,expect(r=>{assert.equal(r.shown,'1');assert.equal(r.title,'Shelly state not chosen');assert.deepEqual(r.cards,['Power flow, with simulated relays'])}),{only:true,entities:{solar_current:'sensor.solar_current',solar_power:'sensor.solar_power'}});
-await run('q_techmin','technical',1100,false,null,expect(r=>{assert.deepEqual(r.cards,['Settings','Automation','Connection']);assert.deepEqual(r.rows,['State','Shelly 2PM'])}),{only:true,entities:{state:'sensor.ac_grid_state',return_delay:'number.ac_grid_return_delay'}});
+await run('q_techmin','technical',1100,false,null,expect(r=>{assert.deepEqual(r.cards,['Settings','Automation','Connection']);assert.deepEqual(r.rows,['State','Shelly 2PM','Version, script / card']);assert.match(r.vals[2],/^n\/a \/ /)}),{only:true,entities:{state:'sensor.ac_grid_state',return_delay:'number.ac_grid_return_delay'}});
 await run('q_nothing','overview',420,true,null,expect(r=>{assert.equal(r.conf,null);assert.deepEqual(r.cards,[]);assert.equal(r.title,'Shelly state not chosen')}),{only:true});
 await run('q_techno','technical',1100,false,null,expect(r=>{assert.deepEqual(r.cards,[]);assert.equal(r.conf,null)}),{only:true});
 // The settings form offers every entity of the card exactly once, with a label and the right domain
 const form=()=>{const F=customElements.get('grid-battery-card').getConfigForm(),l=F.schema.filter(q=>q.name==='entities').flatMap(q=>q.schema);return{keys:Object.keys(USUAL_ENTITIES).sort(),form:l.map(q=>q.name).sort(),extra:F.schema.filter(q=>q.name==='').flatMap(q=>q.schema).map(q=>[q.name,!!F.computeLabel(q)]),wrong:l.filter(q=>!F.computeLabel(q)||USUAL_ENTITIES[q.name].split('.')[0]!==q.selector.entity.filter.domain).map(q=>q.name)}};
 form.check=r=>{assert.deepEqual(r.form,r.keys);assert.deepEqual(r.wrong,[]);assert.deepEqual(r.extra,[['high_load_power',true],['high_load_delay',true]])};
 await run('r_form','overview',1100,false,null,form);
+// Version and configuration of the script, read from the Shelly KVS
+const K=(version,missing=[])=>({kvs:{version,missing}});
+await run('k_same','overview',1100,false,null,only(),K('0.1.0'));
+await run('k_text','overview',1100,false,null,only(),{kvs:JSON.stringify({version:'0.1.0',missing:[]})});
+await run('k_newer','overview',1100,false,null,only(),K('0.10.0'));
+await run('k_older','overview',1100,false,null,only('old'),K('0.0.9'));
+await run('k_dev','overview',1100,false,null,only(),K('dev'));
+await run('k_before','overview',1100,false,null,only('old'),{kvs:{error:'rpc_call_error'}});
+await run('k_unread','overview',1100,false,null,only(),{kvs:{error:'device_communication_error'}});
+await run('k_conf','overview',1100,false,null,expect(r=>{assert.match(r.alerts,/KVS: caravantic-em-mini\. /);assert.doesNotMatch(r.alerts,AL.old)}),K('0.1.0',['caravantic-em-mini']));
+await run('k_off','overview',1100,false,off,only(),K('0.0.9'));
+await run('k_tech','technical',1100,false,null,expect(r=>assert.match(r.vals[r.rows.indexOf('Version, script / card')],/^0\.1\.0 \/ /)),K('0.1.0'));
+// Read once if all is well. After a restart of the script, once more, when it has had the time to write
+const again=async()=>{const n=()=>asked.filter(q=>q.type==='call_service').length,a=n(),now=Date.now;let t=0;Date.now=()=>now()+t;const h=c._hass,k='switch.ac_grid_dry_run';t=36e5;c._view.update();const b=n();
+ c.hass={...h,states:{...h.states,[k]:{...h.states[k],last_changed:new Date(Date.now()).toISOString()}}};const d=n();t+=6e3;c._view.update();return[a,b,d,n(),asked.find(q=>q.type==='call_service').service_data]};
+again.check=r=>assert.deepEqual(r,[1,1,1,2,{device_id:'d1',key:'caravantic-script'}]);
+await run('k_again','overview',1100,false,null,again,K('0.1.0'));
 // The limit goes straight to the Shelly
 const limit=()=>{c.shadowRoot.querySelector('#limit-buttons [data-limit="4"]').click();return calls};limit.check=c=>assert.equal(c[0][3].entity_id,'number.ac_grid_hook_up_limit');
 await run('m_limit','technical',1100,false,null,limit);

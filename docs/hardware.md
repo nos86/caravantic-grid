@@ -17,7 +17,7 @@ This shows how energy flows. It is not a wiring diagram: neutral, earth, breaker
 |---|---|---|
 | Shelly 2PM Gen4 | Measures and switches the charger (K0) and the grid supply to the inverter (K1); runs the script | Powered by the post: no grid, no Shelly |
 | Inverter with a grid input | Feeds the sockets from the battery when K1 opens | **Required**: it must pass the grid through, and switch to battery by itself when the grid disappears |
-| Mains battery charger | A load that can be paused | Measure its current and write it in `config.js` (`I_CHG`) |
+| Mains battery charger | A load that can be paused | Measure its current and [store it in the Shelly](installation.md#3-describe-your-installation) |
 | Shelly EM Mini Gen4 | Measures the socket load at the inverter output | Optional. While on battery it is the only way to know that the load has dropped. Without it, the grid comes back after one hour |
 
 Tested on a single camper, with a 2PM Gen4 and an EM Mini Gen4. Other Shelly models with scripts and virtual components might work but have not been tried.

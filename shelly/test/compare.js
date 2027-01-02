@@ -4,7 +4,7 @@ const fs=require("fs"),vm=require("vm"),rl=require("readline");
 const TOL=1e-6; // on th, where 1 = breaker at its limit: the recording keeps 9 decimals
 const src=fs.readFileSync(process.argv[2],"utf8");
 // Only for the complete script, which also starts the dry run: here nothing calls it
-const stubs=()=>({print(){},Virtual:{getHandle:()=>null},Timer:{set(){}},HTTPServer:{registerEndpoint(){}},Script:{storage:{getItem:()=>null,setItem(){}}},Shelly:{}});
+const stubs=()=>({print(){},Virtual:{getHandle:()=>null},Timer:{set(){}},HTTPServer:{registerEndpoint(){}},Script:{storage:{getItem:()=>null,setItem(){}}},Shelly:{call(){}}});
 (async()=>{let n=0,bad=0,sc=0,low=0,maxth=0,tr={};
 for(const f of process.argv.slice(3)){let c,seed,k;
 for await(const l of rl.createInterface({input:fs.createReadStream(f)})){const v=l.split(",");

@@ -8,7 +8,7 @@ import { VC, boot, source } from './virtual-shelly.mjs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const components = Object.fromEntries(JSON.parse(read('shelly/components.json')).map(c => [`${c.type}:${c.id}`, c.config]));
 
-execFileSync('sh', [new URL('../shelly/build.sh', import.meta.url).pathname, 'config.example.js']);
+execFileSync('sh', [new URL('../shelly/build.sh', import.meta.url).pathname]);
 assert.equal(source(), read('shelly/dist/caravantic-dry-run.shelly.js'), 'virtual-shelly.mjs and shelly/build.sh join different files');
 console.log('ok  the simulator runs the script that build.sh produces');
 

@@ -58,11 +58,6 @@ jobs:
         with:
           node-version: 22
       - run: release/build.sh "$VERSION"
-      - name: The script must work as downloaded
-        run: |
-          if grep -F 192.0.2. release/dist/caravantic-dry-run.*; then
-            echo "::error::The script still contains the example address of the EM Mini"; exit 1
-          fi
       - name: Write the notes
         run: |
           cat > notes.md <<'END'

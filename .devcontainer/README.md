@@ -33,7 +33,7 @@ To start from scratch, rebuild the container after `sudo git clean -fdX .devcont
 
 ## The simulated Shelly
 
-[`simulator.mjs`](simulator.mjs) runs the real script of [`shelly/`](../shelly/) with the configuration of `config.example.js`. To see it work, in Test cases > Controls:
+[`simulator.mjs`](simulator.mjs) runs the real script of [`shelly/`](../shelly/), with a fake EM Mini and a charger of 1.45 A. To see it work, in Test cases > Controls:
 
 1. Set **Simulation speed** to 60x, or the breaker takes minutes to heat up, as in reality. Only the script goes faster: the delays of the alerts and the history stay in real time.
 2. Raise **Sockets** to 1700 W. With a 6 A limit the charger stops, then the sockets switch to battery.
