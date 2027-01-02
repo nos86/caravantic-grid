@@ -2561,7 +2561,7 @@ class CardView {
         '2PM temperature',
         known('shelly_temperature', this.format(this.number('shelly_temperature'), 1) + ' °C'),
       ],
-      [this.script, 'Version, script / card', this.ifConnected(scriptVersion) + ' / ' + VERSION],
+      [entities.state, 'Version, script / card', this.ifConnected(scriptVersion) + ' / ' + VERSION],
     ]);
   }
 
