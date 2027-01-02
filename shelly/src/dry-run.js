@@ -82,11 +82,12 @@ function readEm() {
   if (!EM_URL || emBusy) return;   // without an EM Mini the return from ISLAND happens after one hour
   emBusy = true;
   Shelly.call("HTTP.GET", { url: EM_URL, timeout: 3 }, function (r, err) {
-    var j;
     emBusy = false;
     if (err !== 0 || !r || r.code !== 200) return;
-    try { j = JSON.parse(r.body); } catch (e) { return; }
-    if (typeof j.current === "number") { em = j.current; emAt = now; }
+    try { // nothing may follow the catch: see shelly/build.sh
+      r = JSON.parse(r.body).current;
+      if (typeof r === "number") { em = r; emAt = now; }
+    } catch (e) {}
   });
 }
 
